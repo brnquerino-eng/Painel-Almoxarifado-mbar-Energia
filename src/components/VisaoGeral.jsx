@@ -680,6 +680,17 @@ useEffect(() => {
           outline: none !important; 
           box-shadow: none !important;
         }
+        /* Mobile optimizations – desktop unchanged */
+        @media (max-width: 767px) {
+          .chart-main { height: 300px !important; }
+          .chart-main .js-plotly-plot { height: 100% !important; }
+          .text-xs { font-size: 0.75rem; }
+          .text-\[10px\], .text-\[11px\], .text-\[9px\] { font-size: 11px !important; }
+          button, [role="button"] { min-height: 36px; }
+        }
+        @media (max-width: 639px) {
+          .chart-main { height: 280px !important; }
+        }
       `}</style>
 
       {/* --- CABEÇALHO GLOBAL --- */}
@@ -818,7 +829,7 @@ useEffect(() => {
           })}
         </div>
 
-        <div className="pt-2 z-10 relative w-full max-w-full min-w-0 overflow-hidden" style={{ height: '380px' }}>
+        <div className="pt-2 z-10 relative w-full max-w-full min-w-0 overflow-hidden chart-main" style={{ height: '380px' }}>
           <Plot
             key={`plot-mestre-${granularidade}-${vis.total}-${vis.operacional}-${vis.critico}-${vis.obsoleto}-${vis.obra}-${vis.insumo}`}
             data={[
