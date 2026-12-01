@@ -263,7 +263,7 @@ function MarkdownRenderer({ text }) {
             key={`table-${i}`}
             className="my-3 overflow-x-auto rounded-lg border border-gray-800 bg-[#0D0F12]/90 shadow-inner"
           >
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full text-left border-collapse text-xs min-w-[480px]">
               <thead>
                 <tr className="bg-[#181D29] border-b border-gray-800 text-[#FF8533] uppercase tracking-wider text-[11px]">
                   {headers.map((h, idx) => (
@@ -322,7 +322,7 @@ function MarkdownRenderer({ text }) {
       elements.push(
         <div key={`ul-${i}`} className="flex items-start gap-2 my-1 pl-1">
           <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#CC5500] shrink-0" />
-          <span className="text-gray-200 leading-relaxed">
+          <span className="text-gray-200 leading-relaxed text-sm">
             {formatInline(trimmed.replace(/^[•\-*]\s+/, ''))}
           </span>
         </div>
@@ -338,7 +338,7 @@ function MarkdownRenderer({ text }) {
           <span className="px-1.5 py-0.5 text-[11px] font-bold rounded bg-[#CC5500]/20 text-[#FF8533] border border-[#CC5500]/30 shrink-0 mt-0.5">
             {numMatch[1]}
           </span>
-          <span className="text-gray-200 leading-relaxed">{formatInline(numMatch[2])}</span>
+          <span className="text-gray-200 leading-relaxed text-sm">{formatInline(numMatch[2])}</span>
         </div>
       );
       i++;
@@ -349,7 +349,7 @@ function MarkdownRenderer({ text }) {
       elements.push(
         <div
           key={`alert-${i}`}
-          className="my-2.5 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs"
+          className="my-2.5 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs sm:text-sm"
         >
           {formatInline(trimmed)}
         </div>
@@ -365,7 +365,7 @@ function MarkdownRenderer({ text }) {
     }
 
     elements.push(
-      <p key={`p-${i}`} className="my-1 text-gray-200 leading-relaxed">
+      <p key={`p-${i}`} className="my-1 text-gray-200 leading-relaxed text-sm">
         {formatInline(line)}
       </p>
     );
@@ -550,7 +550,6 @@ export default function PergunteAoEstoque({ data = [], loading = false }) {
     };
   };
 
-  // Só detecta intenção se o termo aparecer de fato
   const extrairIntencaoGerencial = (prompt) => {
     const p = prompt.toLowerCase();
     if (
@@ -582,7 +581,7 @@ export default function PergunteAoEstoque({ data = [], loading = false }) {
     ) {
       return 'sem_gerenciais';
     }
-    return 'nenhum'; // padrão: não filtrar
+    return 'nenhum';
   };
 
   const consultarGroqAPI = async (promptSistema, perguntaUsuario, maxTokens = 1500) => {
@@ -826,7 +825,6 @@ INSTRUÇÕES:
       return bateAno && bateMes;
     });
 
-    // Filtros só se o termo existir na pergunta
     if (intencaoGerencial === 'sem_gerenciais') {
       dadosFiltrados = dadosFiltrados.filter(
         (i) => !(i.unidade_almoxarifado || '').toUpperCase().includes('GERENCIAL')
@@ -1076,114 +1074,122 @@ INSTRUÇÕES:
   const periodoAtual = getPeriodoMaisRecente();
 
   return (
-    <div className="flex flex-col h-[calc(100vh-6rem)] w-full max-w-6xl mx-auto p-4 md:p-6 text-gray-100">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 mb-4 rounded-xl bg-gradient-to-r from-[#12161F] via-[#151A25] to-[#12161F] border border-[#CC5500]/30 shadow-lg gap-3">
-        <div className="flex items-center gap-3">
-          <div className="relative p-2.5 rounded-xl bg-[#CC5500]/15 border border-[#CC5500]/40 text-[#FF7A1A]">
-            <Sparkles className="w-6 h-6" />
-            <span
-              className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-[#12161F] ${
-                isReady ? 'bg-emerald-500' : 'bg-amber-500'
-              }`}
-            />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-bold tracking-wide text-white uppercase">Pergunte ao Estoque</h2>
-              {dbConnected ? (
-                <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-                  <Database className="w-3 h-3" /> Base Ativa
-                </span>
-              ) : loading ? (
-                <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/10 border border-amber-500/30 text-amber-400">
-                  <RefreshCw className="w-3 h-3 animate-spin" /> Conectando...
-                </span>
-              ) : (
-                <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-                  <CheckCircle2 className="w-3 h-3" /> {data.length.toLocaleString('pt-BR')} em memória
-                </span>
-              )}
-              {periodoAtual.mes && periodoAtual.ano && (
-                <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] bg-[#1E2433] border border-gray-700 text-gray-300">
-                  <Calendar className="w-3 h-3 text-[#FF8533]" />
-                  {String(periodoAtual.mes).padStart(2, '0')}/{periodoAtual.ano}
-                </span>
-              )}
+    <div className="flex flex-col w-full max-w-6xl mx-auto p-3 sm:p-4 md:p-6 text-gray-100 min-h-[100dvh] sm:min-h-[calc(100vh-6rem)] h-[100dvh] sm:h-[calc(100vh-6rem)]">
+      {/* Header */}
+      <div className="flex flex-col gap-3 p-3 sm:p-4 mb-3 sm:mb-4 rounded-xl bg-gradient-to-r from-[#12161F] via-[#151A25] to-[#12161F] border border-[#CC5500]/30 shadow-lg">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="relative p-2 sm:p-2.5 rounded-xl bg-[#CC5500]/15 border border-[#CC5500]/40 text-[#FF7A1A] shrink-0">
+              <Sparkles className="w-5 h-5 sm:w-6 sm:h-6" />
+              <span
+                className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-[#12161F] ${
+                  isReady ? 'bg-emerald-500' : 'bg-amber-500'
+                }`}
+              />
             </div>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Padrão = base completa • Filtros só se você pedir • Âmbar Energia
-            </p>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h2 className="text-base sm:text-lg font-bold tracking-wide text-white uppercase">
+                  Pergunte ao Estoque
+                </h2>
+                {dbConnected ? (
+                  <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+                    <Database className="w-3 h-3" /> Base Ativa
+                  </span>
+                ) : loading ? (
+                  <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-amber-500/10 border border-amber-500/30 text-amber-400">
+                    <RefreshCw className="w-3 h-3 animate-spin" /> Conectando...
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+                    <CheckCircle2 className="w-3 h-3" /> {data.length.toLocaleString('pt-BR')} em memória
+                  </span>
+                )}
+                {periodoAtual.mes && periodoAtual.ano && (
+                  <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] bg-[#1E2433] border border-gray-700 text-gray-300">
+                    <Calendar className="w-3 h-3 text-[#FF8533]" />
+                    {String(periodoAtual.mes).padStart(2, '0')}/{periodoAtual.ano}
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] sm:text-xs text-gray-400 mt-0.5 leading-snug">
+                Padrão = base completa • Filtros só se você pedir • Âmbar Energia
+              </p>
+            </div>
           </div>
         </div>
         <button
           onClick={handleClearChat}
-          className="flex items-center gap-2 px-3 py-1.5 text-xs text-gray-400 rounded-lg bg-[#1A1F2C] border border-gray-800 hover:border-[#CC5500]/50 hover:text-white"
+          className="self-start sm:self-end flex items-center gap-2 px-3 py-2 text-xs text-gray-400 rounded-lg bg-[#1A1F2C] border border-gray-800 hover:border-[#CC5500]/50 hover:text-white active:scale-[0.98] min-h-[40px]"
         >
           <Trash2 className="w-4 h-4" />
           Limpar Chat
         </button>
       </div>
 
-      <div className="mb-4">
+      {/* Sugestões */}
+      <div className="mb-3 sm:mb-4">
         <div className="flex items-center gap-2 mb-2 text-[11px] font-semibold uppercase text-gray-400">
           <HelpCircle className="w-3.5 h-3.5 text-[#CC5500]" />
           Consultas Sugeridas
         </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
           {SUGGESTIONS.map((s, i) => (
             <button
               key={i}
               onClick={() => handleSend(s)}
               disabled={isLoading || !isReady}
-              className="flex items-center justify-between p-3 text-left rounded-xl bg-[#12161F] border border-gray-800/90 hover:border-[#CC5500]/60 text-xs text-gray-300 disabled:opacity-40"
+              className="flex items-center justify-between p-3 text-left rounded-xl bg-[#12161F] border border-gray-800/90 hover:border-[#CC5500]/60 text-xs text-gray-300 disabled:opacity-40 min-h-[52px] active:scale-[0.99]"
             >
-              <span className="line-clamp-2">{s}</span>
-              <ArrowRight className="w-3.5 h-3.5 text-gray-500 shrink-0 ml-2" />
+              <span className="line-clamp-2 pr-2">{s}</span>
+              <ArrowRight className="w-3.5 h-3.5 text-gray-500 shrink-0" />
             </button>
           ))}
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-5 rounded-xl bg-[#0D0F12] border border-gray-800/80 custom-scrollbar">
+      {/* Chat */}
+      <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4 sm:space-y-5 rounded-xl bg-[#0D0F12] border border-gray-800/80 custom-scrollbar min-h-0">
         {messages.map((msg) => (
           <div
             key={msg.id}
-            className={`flex items-start gap-3 ${msg.sender === 'user' ? 'flex-row-reverse' : 'flex-row'}`}
+            className={`flex items-start gap-2.5 sm:gap-3 ${msg.sender === 'user' ? 'flex-row-reverse' : 'flex-row'}`}
           >
             <div
-              className={`flex items-center justify-center w-8 h-8 rounded-xl shrink-0 border ${
+              className={`flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-xl shrink-0 border ${
                 msg.sender === 'user'
                   ? 'bg-[#1E2433] border-gray-700'
                   : 'bg-[#CC5500]/15 border-[#CC5500]/40 text-[#FF8533]'
               }`}
             >
-              {msg.sender === 'user' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+              {msg.sender === 'user' ? <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Bot className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
             </div>
             <div
-              className={`max-w-[88%] rounded-2xl p-4 text-sm ${
+              className={`max-w-[92%] sm:max-w-[88%] rounded-2xl p-3 sm:p-4 text-sm ${
                 msg.sender === 'user'
                   ? 'bg-gradient-to-br from-[#D86B14] to-[#B84A00] text-white rounded-tr-none'
                   : 'bg-[#131722] border border-gray-800/90 rounded-tl-none'
               }`}
             >
               {msg.sender === 'bot' && (
-                <div className="flex items-center justify-between gap-4 pb-2 mb-2 border-b border-gray-800/70">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-gray-800/70">
                   <span className="text-[10px] font-semibold uppercase text-[#FF8533]">
                     {msg.badge || 'Análise'}
                   </span>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2 sm:gap-3">
                     {msg.sql && (
                       <button
                         onClick={() => setVisibleSqlId(visibleSqlId === msg.id ? null : msg.id)}
-                        className="flex items-center gap-1 text-[11px] text-gray-500 hover:text-[#FF8533]"
+                        className="flex items-center gap-1 text-[11px] text-gray-500 hover:text-[#FF8533] min-h-[32px] px-1"
                       >
                         <Code2 className="w-3.5 h-3.5" />
-                        {visibleSqlId === msg.id ? 'Ocultar SQL' : 'Ver SQL'}
+                        <span className="hidden xs:inline">{visibleSqlId === msg.id ? 'Ocultar SQL' : 'Ver SQL'}</span>
+                        <span className="xs:hidden">{visibleSqlId === msg.id ? 'Ocultar' : 'SQL'}</span>
                       </button>
                     )}
                     <button
                       onClick={() => handleCopy(msg.id, msg.text)}
-                      className="flex items-center gap-1 text-[11px] text-gray-500 hover:text-gray-300"
+                      className="flex items-center gap-1 text-[11px] text-gray-500 hover:text-gray-300 min-h-[32px] px-1"
                     >
                       {copiedId === msg.id ? (
                         <>
@@ -1206,12 +1212,12 @@ INSTRUÇÕES:
                 </div>
               )}
               {msg.sender === 'user' ? (
-                <p className="whitespace-pre-wrap">{msg.text}</p>
+                <p className="whitespace-pre-wrap text-sm">{msg.text}</p>
               ) : (
                 <MarkdownRenderer text={msg.text} />
               )}
               <span
-                className={`block mt-2.5 text-[10px] ${
+                className={`block mt-2 text-[10px] ${
                   msg.sender === 'user' ? 'text-orange-100/80 text-right' : 'text-gray-500 text-right'
                 }`}
               >
@@ -1222,11 +1228,11 @@ INSTRUÇÕES:
         ))}
 
         {isLoading && (
-          <div className="flex items-start gap-3">
-            <div className="flex items-center justify-center w-8 h-8 rounded-xl bg-[#CC5500]/15 border border-[#CC5500]/40 text-[#FF8533]">
-              <Bot className="w-4 h-4 animate-pulse" />
+          <div className="flex items-start gap-2.5 sm:gap-3">
+            <div className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#CC5500]/15 border border-[#CC5500]/40 text-[#FF8533]">
+              <Bot className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-pulse" />
             </div>
-            <div className="bg-[#131722] border border-gray-800 rounded-2xl rounded-tl-none p-4 text-sm text-gray-300 flex items-center gap-3">
+            <div className="bg-[#131722] border border-gray-800 rounded-2xl rounded-tl-none p-3 sm:p-4 text-sm text-gray-300 flex items-center gap-2 sm:gap-3">
               <RefreshCw className="w-4 h-4 animate-spin text-[#FF8533]" />
               Consultando a Base...
             </div>
@@ -1235,8 +1241,9 @@ INSTRUÇÕES:
         <div ref={chatEndRef} />
       </div>
 
-      <div className="mt-4">
-        <div className="relative flex items-center rounded-xl bg-[#12161F] border border-gray-800 focus-within:border-[#CC5500] p-2">
+      {/* Input */}
+      <div className="mt-3 sm:mt-4 pb-1">
+        <div className="relative flex items-center rounded-xl bg-[#12161F] border border-gray-800 focus-within:border-[#CC5500] p-1.5 sm:p-2">
           <input
             type="text"
             value={input}
@@ -1248,17 +1255,17 @@ INSTRUÇÕES:
                 ? 'Ex: valor do estoque 08,09,10/2026 | ativas | críticos | quem mais consumiu'
                 : 'Conectando à Base...'
             }
-            className="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none disabled:opacity-50"
+            className="flex-1 bg-transparent px-2.5 sm:px-3 py-2.5 sm:py-2 text-sm text-white placeholder-gray-500 focus:outline-none disabled:opacity-50 min-h-[44px]"
           />
           <button
             onClick={() => handleSend()}
             disabled={!input.trim() || isLoading || !isReady}
-            className="p-2.5 rounded-lg bg-[#D86B14] text-white hover:bg-[#b85609] disabled:opacity-40"
+            className="p-3 rounded-lg bg-[#D86B14] text-white hover:bg-[#b85609] disabled:opacity-40 min-w-[44px] min-h-[44px] flex items-center justify-center active:scale-95"
           >
             <Send className="w-4 h-4" />
           </button>
         </div>
-        <p className="mt-2 text-[11px] text-center text-gray-500">
+        <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-[11px] text-center text-gray-500 px-2">
           Sem termo especial = base completa do período • Filtros só sob demanda • Âmbar Energia
         </p>
       </div>
