@@ -1509,7 +1509,7 @@ export default function ResumoEstoque({ data = [] }) {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-end justify-start xl:justify-end gap-2 sm:gap-3 z-30 w-full">
+          <div className="flex flex-col lg:flex-row lg:flex-wrap items-stretch lg:items-end justify-start xl:justify-end gap-2 lg:gap-3 z-30 w-full lg:w-auto">
             <div>
               <label className="text-[10px] font-bold tracking-widest text-[#8c9ba5] uppercase mb-1 block">
                 Ano
@@ -1517,7 +1517,7 @@ export default function ResumoEstoque({ data = [] }) {
               <select
                 value={anoSel}
                 onChange={(e) => setAnoSel(e.target.value)}
-                className="bg-[#0c0c0c] border border-[#2A2A2A] hover:border-accent/50 focus:border-accent rounded-lg px-3 py-2 text-xs font-semibold text-white focus:outline-none transition-colors w-full"
+                className="bg-[#0c0c0c] border border-[#2A2A2A] hover:border-accent/50 focus:border-accent rounded-lg px-3 py-2 text-xs font-semibold text-white focus:outline-none transition-colors w-full lg:w-auto min-w-[100px]"
               >
                 {anosDisponiveis.map((a) => (
                   <option key={a} value={a}>
@@ -1534,7 +1534,7 @@ export default function ResumoEstoque({ data = [] }) {
               <select
                 value={mesSel}
                 onChange={(e) => setMesSel(e.target.value)}
-                className="bg-[#0c0c0c] border border-[#2A2A2A] hover:border-accent/50 focus:border-accent rounded-lg px-3 py-2 text-xs font-semibold text-white focus:outline-none transition-colors w-full"
+                className="bg-[#0c0c0c] border border-[#2A2A2A] hover:border-accent/50 focus:border-accent rounded-lg px-3 py-2 text-xs font-semibold text-white focus:outline-none transition-colors w-full lg:w-auto min-w-[100px]"
               >
                 {mesesDisponiveis.map((m) => (
                   <option key={m.num} value={m.num}>
@@ -1544,7 +1544,7 @@ export default function ResumoEstoque({ data = [] }) {
               </select>
             </div>
 
-            <div className="w-full sm:min-w-[140px]">
+            <div className="w-full lg:w-auto lg:min-w-[150px]">
               <label className="text-[10px] font-bold tracking-widest text-[#8c9ba5] uppercase mb-1 block">
                 Segmento
               </label>
@@ -1562,7 +1562,7 @@ export default function ResumoEstoque({ data = [] }) {
               />
             </div>
 
-            <div className="w-full sm:min-w-[140px]">
+            <div className="w-full lg:w-auto lg:min-w-[150px]">
               <label className="text-[10px] font-bold tracking-widest text-[#8c9ba5] uppercase mb-1 block">
                 Região
               </label>
@@ -1580,7 +1580,7 @@ export default function ResumoEstoque({ data = [] }) {
               />
             </div>
 
-            <div className="w-full sm:min-w-[175px]">
+            <div className="w-full lg:w-auto lg:min-w-[180px]">
               <label className="text-[10px] font-bold tracking-widest text-[#8c9ba5] uppercase mb-1 block">
                 Usina / Unidade
               </label>
