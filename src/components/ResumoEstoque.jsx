@@ -1302,7 +1302,7 @@ export default function ResumoEstoque({ data = [] }) {
             <th
               key={col.key}
               onClick={() => handleSort(col.key)}
-              className={`cursor-pointer select-none whitespace-nowrap border-b border-[#2A2A2A] px-3.5 py-3 font-bold transition hover:text-[#f58220] ${
+              className={`cursor-pointer select-none whitespace-nowrap border-b border-[#2A2A2A] px-2 py-2 sm:px-3.5 sm:py-3 font-bold transition hover:text-[#f58220] ${
                 col.align === 'right' ? 'text-right' : 'text-left'
               } ${
                 col.sticky
@@ -1343,34 +1343,34 @@ export default function ResumoEstoque({ data = [] }) {
               key={row.unidade}
               className="transition-colors hover:bg-[#1e1e1e]"
             >
-              <td className="sticky left-0 z-10 whitespace-nowrap bg-[#0c0c0c] px-3.5 py-2.5 font-semibold text-white shadow-[2px_0_6px_rgba(0,0,0,0.6)]">
+              <td className="sticky left-0 z-10 whitespace-nowrap bg-[#0c0c0c] px-2 py-1.5 sm:px-3.5 sm:py-2.5 font-semibold text-white shadow-[2px_0_6px_rgba(0,0,0,0.6)]">
                 {row.unidade}
               </td>
-              <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-white">
+              <td className="whitespace-nowrap px-2 py-1.5 sm:px-3.5 sm:py-2.5 text-right font-mono text-white">
                 {fmtBRLInt(row.estoqueAtiva)}
               </td>
-              <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-white">
+              <td className="whitespace-nowrap px-2 py-1.5 sm:px-3.5 sm:py-2.5 text-right font-mono text-white">
                 {fmtBRLInt(row.estoqueGerencial)}
               </td>
-              <td className="whitespace-nowrap bg-[#f58220]/10 px-3.5 py-2.5 text-right font-mono font-bold text-[#f58220]">
+              <td className="whitespace-nowrap bg-[#f58220]/10 px-2 py-1.5 sm:px-3.5 sm:py-2.5 text-right font-mono font-bold text-[#f58220]">
                 {fmtBRLInt(row.estoqueTotal)}
               </td>
-              <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-white">
+              <td className="whitespace-nowrap px-2 py-1.5 sm:px-3.5 sm:py-2.5 text-right font-mono text-white">
                 {fmtBRLInt(row.obsoleto)}
               </td>
-              <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-white">
+              <td className="whitespace-nowrap px-2 py-1.5 sm:px-3.5 sm:py-2.5 text-right font-mono text-white">
                 {fmtBRLInt(row.critico)}
               </td>
-              <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-white">
+              <td className="whitespace-nowrap px-2 py-1.5 sm:px-3.5 sm:py-2.5 text-right font-mono text-white">
                 {fmtBRLInt(row.insumoCritico)}
               </td>
-              <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-white">
+              <td className="whitespace-nowrap px-2 py-1.5 sm:px-3.5 sm:py-2.5 text-right font-mono text-white">
                 {fmtBRLInt(row.obraCritico)}
               </td>
-              <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-white">
+              <td className="whitespace-nowrap px-2 py-1.5 sm:px-3.5 sm:py-2.5 text-right font-mono text-white">
                 {fmtBRLInt(row.obra)}
               </td>
-              <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-white">
+              <td className="whitespace-nowrap px-2 py-1.5 sm:px-3.5 sm:py-2.5 text-right font-mono text-white">
                 {fmtBRLInt(row.spareParts)}
               </td>
             </tr>
@@ -1382,34 +1382,34 @@ export default function ResumoEstoque({ data = [] }) {
       {linhasExibidas.length > 0 && (
         <tfoot className="sticky bottom-0 z-20 bg-[#26160c] font-bold text-white shadow-[0_-2px_10px_rgba(0,0,0,0.75)]">
           <tr>
-            <td className="sticky left-0 z-30 whitespace-nowrap border-t-2 border-[#f58220] bg-[#26160c] px-3.5 py-3 text-left tracking-wider text-[#f58220]">
+            <td className="sticky left-0 z-30 whitespace-nowrap border-t-2 border-[#f58220] bg-[#26160c] px-2 py-2 sm:px-3.5 sm:py-3 text-left tracking-wider text-[#f58220]">
               TOTAL GERAL
             </td>
-            <td className="whitespace-nowrap border-t-2 border-[#f58220] px-3.5 py-3 text-right font-mono text-orange-100">
+            <td className="whitespace-nowrap border-t-2 border-[#f58220] px-2 py-2 sm:px-3.5 sm:py-3 text-right font-mono text-orange-100">
               {fmtBRLInt(totaisTabela.estoqueAtiva)}
             </td>
-            <td className="whitespace-nowrap border-t-2 border-[#f58220] px-3.5 py-3 text-right font-mono text-orange-100">
+            <td className="whitespace-nowrap border-t-2 border-[#f58220] px-2 py-2 sm:px-3.5 sm:py-3 text-right font-mono text-orange-100">
               {fmtBRLInt(totaisTabela.estoqueGerencial)}
             </td>
-            <td className="whitespace-nowrap border-t-2 border-[#f58220] bg-[#361e0f] px-3.5 py-3 text-right font-mono text-[#ff9638]">
+            <td className="whitespace-nowrap border-t-2 border-[#f58220] bg-[#361e0f] px-2 py-2 sm:px-3.5 sm:py-3 text-right font-mono text-[#ff9638]">
               {fmtBRLInt(totaisTabela.estoqueTotal)}
             </td>
-            <td className="whitespace-nowrap border-t-2 border-[#f58220] px-3.5 py-3 text-right font-mono text-orange-100">
+            <td className="whitespace-nowrap border-t-2 border-[#f58220] px-2 py-2 sm:px-3.5 sm:py-3 text-right font-mono text-orange-100">
               {fmtBRLInt(totaisTabela.obsoleto)}
             </td>
-            <td className="whitespace-nowrap border-t-2 border-[#f58220] px-3.5 py-3 text-right font-mono text-orange-100">
+            <td className="whitespace-nowrap border-t-2 border-[#f58220] px-2 py-2 sm:px-3.5 sm:py-3 text-right font-mono text-orange-100">
               {fmtBRLInt(totaisTabela.critico)}
             </td>
-            <td className="whitespace-nowrap border-t-2 border-[#f58220] px-3.5 py-3 text-right font-mono text-orange-100">
+            <td className="whitespace-nowrap border-t-2 border-[#f58220] px-2 py-2 sm:px-3.5 sm:py-3 text-right font-mono text-orange-100">
               {fmtBRLInt(totaisTabela.insumoCritico)}
             </td>
-            <td className="whitespace-nowrap border-t-2 border-[#f58220] px-3.5 py-3 text-right font-mono text-orange-100">
+            <td className="whitespace-nowrap border-t-2 border-[#f58220] px-2 py-2 sm:px-3.5 sm:py-3 text-right font-mono text-orange-100">
               {fmtBRLInt(totaisTabela.obraCritico)}
             </td>
-            <td className="whitespace-nowrap border-t-2 border-[#f58220] px-3.5 py-3 text-right font-mono text-orange-100">
+            <td className="whitespace-nowrap border-t-2 border-[#f58220] px-2 py-2 sm:px-3.5 sm:py-3 text-right font-mono text-orange-100">
               {fmtBRLInt(totaisTabela.obra)}
             </td>
-            <td className="whitespace-nowrap border-t-2 border-[#f58220] px-3.5 py-3 text-right font-mono text-orange-100">
+            <td className="whitespace-nowrap border-t-2 border-[#f58220] px-2 py-2 sm:px-3.5 sm:py-3 text-right font-mono text-orange-100">
               {fmtBRLInt(totaisTabela.spareParts)}
             </td>
           </tr>
@@ -1446,7 +1446,7 @@ export default function ResumoEstoque({ data = [] }) {
   }, [mesSel, anoSel])
 
   return (
-    <div className="space-y-6 animate-fade-in bg-[#080808] min-h-screen p-2 sm:p-4 text-white relative">
+    <div className="space-y-4 sm:space-y-6 animate-fade-in bg-[#080808] min-h-screen p-1.5 sm:p-2 md:p-4 text-white relative overflow-x-hidden">
       {/* Sobrescreve o cursor de mira/cruz do Plotly para mãozinha (pointer) nos dois gráficos */}
       <style>{`
         .resumo-plotly-pointer .nsewdrag,
@@ -1466,10 +1466,10 @@ export default function ResumoEstoque({ data = [] }) {
             </svg>
           </div>
           <div>
-            <h1 className="text-lg lg:text-xl font-black text-white tracking-wider uppercase drop-shadow-sm">
+            <h1 className="text-sm sm:text-lg lg:text-xl font-black text-white tracking-wider uppercase drop-shadow-sm leading-tight">
               RESUMO EXECUTIVO DE ESTOQUE — {periodoLabelAtual.toUpperCase()}
             </h1>
-            <span className="text-[10px] text-accent tracking-widest uppercase font-bold">
+            <span className="text-[9px] sm:text-[10px] text-accent tracking-widest uppercase font-bold block">
               Consolidação Ativa vs. Gerencial e Abertura Operacional por Unidade
             </span>
           </div>
@@ -1509,7 +1509,7 @@ export default function ResumoEstoque({ data = [] }) {
             </div>
           </div>
 
-          <div className="flex flex-row flex-wrap items-end justify-start xl:justify-end gap-3 z-30">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-end justify-start xl:justify-end gap-2 sm:gap-3 z-30 w-full">
             <div>
               <label className="text-[10px] font-bold tracking-widest text-[#8c9ba5] uppercase mb-1 block">
                 Ano
@@ -1517,7 +1517,7 @@ export default function ResumoEstoque({ data = [] }) {
               <select
                 value={anoSel}
                 onChange={(e) => setAnoSel(e.target.value)}
-                className="bg-[#0c0c0c] border border-[#2A2A2A] hover:border-accent/50 focus:border-accent rounded-lg px-3 py-2 text-xs font-semibold text-white focus:outline-none transition-colors"
+                className="bg-[#0c0c0c] border border-[#2A2A2A] hover:border-accent/50 focus:border-accent rounded-lg px-3 py-2 text-xs font-semibold text-white focus:outline-none transition-colors w-full"
               >
                 {anosDisponiveis.map((a) => (
                   <option key={a} value={a}>
@@ -1534,7 +1534,7 @@ export default function ResumoEstoque({ data = [] }) {
               <select
                 value={mesSel}
                 onChange={(e) => setMesSel(e.target.value)}
-                className="bg-[#0c0c0c] border border-[#2A2A2A] hover:border-accent/50 focus:border-accent rounded-lg px-3 py-2 text-xs font-semibold text-white focus:outline-none transition-colors"
+                className="bg-[#0c0c0c] border border-[#2A2A2A] hover:border-accent/50 focus:border-accent rounded-lg px-3 py-2 text-xs font-semibold text-white focus:outline-none transition-colors w-full"
               >
                 {mesesDisponiveis.map((m) => (
                   <option key={m.num} value={m.num}>
@@ -1544,7 +1544,7 @@ export default function ResumoEstoque({ data = [] }) {
               </select>
             </div>
 
-            <div className="min-w-[140px]">
+            <div className="w-full sm:min-w-[140px]">
               <label className="text-[10px] font-bold tracking-widest text-[#8c9ba5] uppercase mb-1 block">
                 Segmento
               </label>
@@ -1562,7 +1562,7 @@ export default function ResumoEstoque({ data = [] }) {
               />
             </div>
 
-            <div className="min-w-[140px]">
+            <div className="w-full sm:min-w-[140px]">
               <label className="text-[10px] font-bold tracking-widest text-[#8c9ba5] uppercase mb-1 block">
                 Região
               </label>
@@ -1580,7 +1580,7 @@ export default function ResumoEstoque({ data = [] }) {
               />
             </div>
 
-            <div className="min-w-[175px]">
+            <div className="w-full sm:min-w-[175px]">
               <label className="text-[10px] font-bold tracking-widest text-[#8c9ba5] uppercase mb-1 block">
                 Usina / Unidade
               </label>
@@ -1602,7 +1602,7 @@ export default function ResumoEstoque({ data = [] }) {
       </div>
 
       {/* --- FILEIRA 1: ESTOQUE TOTAL CONSOLIDADO | ESTOQUE ATIVA | ESTOQUE GERENCIAL --- */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-3">
         <KpiCard
           id="total"
           titulo="Estoque Total Consolidado"
@@ -1657,7 +1657,7 @@ export default function ResumoEstoque({ data = [] }) {
       </div>
 
       {/* --- FILEIRA 2: 5 CARDS DAS CATEGORIAS COM LUZES PRÓPRIAS --- */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <KpiCard
           id="critico"
           titulo="Estoque Crítico"
@@ -1746,7 +1746,7 @@ export default function ResumoEstoque({ data = [] }) {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <div className="relative">
               <svg
                 className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#8c9ba5]"
@@ -1762,7 +1762,7 @@ export default function ResumoEstoque({ data = [] }) {
                 value={buscaTabela}
                 onChange={(e) => setBuscaTabela(e.target.value)}
                 placeholder="Filtrar unidade..."
-                className="rounded-lg border border-[#2A2A2A] bg-[#080808] pl-8 pr-3 py-1.5 text-xs text-white placeholder-[#8c9ba5] focus:border-accent focus:outline-none transition-colors"
+                className="rounded-lg border border-[#2A2A2A] bg-[#080808] pl-8 pr-3 py-1.5 text-xs text-white placeholder-[#8c9ba5] focus:border-accent focus:outline-none transition-colors w-full sm:w-auto"
               />
             </div>
 
@@ -1804,7 +1804,7 @@ export default function ResumoEstoque({ data = [] }) {
           </div>
         </div>
 
-        <div className="max-h-[540px] overflow-auto custom-scrollbar overscroll-contain bg-[#0c0c0c]">
+        <div className="max-h-[480px] sm:max-h-[540px] overflow-auto custom-scrollbar overscroll-contain bg-[#0c0c0c] -mx-1 sm:mx-0">
           {renderTabela()}
         </div>
       </div>
@@ -1824,7 +1824,7 @@ export default function ResumoEstoque({ data = [] }) {
                 >
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
                 </svg>
-                <h2 className="text-base font-bold text-white uppercase tracking-wider">
+                <h2 className="text-sm sm:text-base font-bold text-white uppercase tracking-wider">
                   Detalhamento Mensal por Unidade — {periodoLabelAtual.toUpperCase()} (Tela Cheia)
                 </h2>
                 <span className="text-xs bg-accent/15 text-accent px-2.5 py-1 rounded-md font-mono border border-accent/30 font-bold shadow-inner">
@@ -1832,7 +1832,7 @@ export default function ResumoEstoque({ data = [] }) {
                 </span>
               </div>
 
-              <div className="flex gap-3 items-center">
+              <div className="flex flex-wrap gap-2 sm:gap-3 items-center">
                 <button
                   onClick={exportarCSV}
                   className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#1a2e22] hover:bg-[#203a2b] text-[#2ecc71] border border-[#2ecc71]/40 text-xs font-bold transition-all shadow-[0_0_15px_rgba(46,204,113,0.15)] hover:shadow-[0_0_20px_rgba(46,204,113,0.3)] transform hover:-translate-y-0.5"
@@ -1904,7 +1904,7 @@ export default function ResumoEstoque({ data = [] }) {
       )}
 
       {/* --- GRÁFICOS INFERIORES NO PADRÃO PLOTLY DO VISÃO GERAL --- */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 resumo-plotly-pointer">
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2 resumo-plotly-pointer">
         {/* GRÁFICO 1: EVOLUÇÃO MENSAL (DUAS LINHAS: TOTAL + ATIVA, SEM CAIXINHAS FIXAS, TOOLTIP UNIFICADO) */}
         <div className="bg-[#161616] border border-[#2A2A2A] border-t-[#383838] rounded-2xl p-4 sm:p-6 shadow-[0_10px_30px_rgba(0,0,0,0.85)] relative overflow-hidden transition-all duration-300 hover:border-accent/50 hover:shadow-[0_15px_35px_rgba(245,130,32,0.18)]">
           <div className="absolute top-0 left-1/4 right-1/4 h-[0.5px] opacity-30 bg-gradient-to-r from-transparent via-accent/50 to-transparent pointer-events-none" />
