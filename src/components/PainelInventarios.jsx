@@ -1524,6 +1524,18 @@ export default function PainelInventarios({ data = [] }) {
         .js-plotly-plot .plotly .cursor-crosshair {
           cursor: pointer !important;
         }
+        /* Melhorias de toque e mobile */
+        @media (max-width: 640px) {
+          button, [role="button"], .cursor-pointer {
+            min-height: 40px;
+          }
+          h3, .text-xs, .text-sm {
+            word-break: break-word;
+          }
+          .font-mono {
+            word-break: break-all;
+          }
+        }
       `}</style>
 
       {/* CABEÇALHO SUPERIOR */}
@@ -1724,26 +1736,26 @@ export default function PainelInventarios({ data = [] }) {
                 </div>
               </div>
 
-              <div className="bg-[#0c0c0c] border-t border-x border-[#222222] rounded-t-xl p-4 shadow-inner grid grid-cols-2 gap-3 divide-x divide-[#222222]">
-                <div className="flex flex-col justify-center pr-2">
-                  <span className="block text-[10px] tracking-[0.15em] text-[#8c9ba5] font-bold uppercase mb-1">VALOR INICIAL</span>
-                  <span className="block text-lg font-black text-[#60a5fa] font-mono tracking-tight">{fmtBRL(stats.valCongelado)}</span>
+              <div className="bg-[#0c0c0c] border-t border-x border-[#222222] rounded-t-xl p-3 sm:p-4 shadow-inner grid grid-cols-2 gap-2 sm:gap-3 divide-x divide-[#222222]">
+                <div className="flex flex-col justify-center pr-1 sm:pr-2">
+                  <span className="block text-[9px] sm:text-[10px] tracking-[0.12em] text-[#8c9ba5] font-bold uppercase mb-1">VALOR INICIAL</span>
+                  <span className="block text-sm sm:text-lg font-black text-[#60a5fa] font-mono tracking-tight break-all">{fmtBRL(stats.valCongelado)}</span>
                 </div>
-                <div className="flex flex-col justify-center pl-4">
-                  <span className="block text-[10px] tracking-[0.15em] text-[#8c9ba5] font-bold uppercase mb-1">VALOR CONTADO</span>
-                  <span className={`block text-lg font-black font-mono tracking-tight ${corValContado}`}>{fmtBRL(stats.valContado)}</span>
+                <div className="flex flex-col justify-center pl-2 sm:pl-4">
+                  <span className="block text-[9px] sm:text-[10px] tracking-[0.12em] text-[#8c9ba5] font-bold uppercase mb-1">VALOR CONTADO</span>
+                  <span className={`block text-sm sm:text-lg font-black font-mono tracking-tight break-all ${corValContado}`}>{fmtBRL(stats.valContado)}</span>
                 </div>
               </div>
 
-              <div className="bg-[#101010] border-x border-b border-[#222222] rounded-b-xl p-5 shadow-inner flex flex-col items-center justify-center text-center mb-5">
-                <span className="text-[11px] text-[#8c9ba5] uppercase font-bold tracking-[0.2em] mb-1.5">DIFERENÇA LÍQUIDA</span>
-                <span className={`text-2xl font-black font-mono tracking-tight ${stats.diffLiquida > 0 ? 'text-[#2ecc71]' : stats.diffLiquida < 0 ? 'text-[#e74c3c]' : 'text-white'}`}>
+              <div className="bg-[#101010] border-x border-b border-[#222222] rounded-b-xl p-4 sm:p-5 shadow-inner flex flex-col items-center justify-center text-center mb-5">
+                <span className="text-[10px] sm:text-[11px] text-[#8c9ba5] uppercase font-bold tracking-[0.15em] sm:tracking-[0.2em] mb-1.5">DIFERENÇA LÍQUIDA</span>
+                <span className={`text-xl sm:text-2xl font-black font-mono tracking-tight ${stats.diffLiquida > 0 ? 'text-[#2ecc71]' : stats.diffLiquida < 0 ? 'text-[#e74c3c]' : 'text-white'}`}>
                   {stats.diffLiquida > 0 ? '+' : ''}{fmtBRL(stats.diffLiquida)}
                 </span>
               </div>
 
               <div className="bg-[#101010] border-x border-t border-[#222222] rounded-t-xl p-5 shadow-inner flex flex-col items-center justify-center text-center">
-                <span className="text-[11px] text-[#8c9ba5] uppercase font-bold tracking-[0.2em] mb-1.5">ITENS DIVERGENTES</span>
+                <span className="text-[11px] text-[#8c9ba5] uppercase font-bold tracking-[0.2em] mb-1.5">ITENS COM DIVERGÊNCIA</span>
                 <span className="text-2xl font-black font-mono tracking-tight text-white">{fmtInt(stats.itensDivergentes)} <span className="text-sm font-medium text-muted">registros</span></span>
               </div>
               <div className="bg-[#0c0c0c] border-x border-b border-[#222222] rounded-b-xl p-5 shadow-inner grid grid-cols-2 gap-4 divide-x divide-[#222222]">
@@ -1810,66 +1822,66 @@ export default function PainelInventarios({ data = [] }) {
           {/* COLUNA DIREITA (ACURÁCIAS EXPANDIDAS & EVOLUÇÃO) */}
           <div className="lg:col-span-6 flex flex-col justify-between bg-[#161616] divide-y divide-[#2A2A2A]">
             
-            <div onClick={() => setSelAcuraciaCard(selAcuraciaCard === 'bruta' ? null : 'bruta')} className={`p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between relative overflow-hidden group transition-colors flex-1 cursor-pointer ${selAcuraciaCard === 'bruta' ? 'bg-[#1c1612] shadow-[inset_0_0_20px_rgba(245,130,32,0.1)]' : 'hover:bg-[#1a1a1a]'}`}>
-              <div className="w-full sm:w-2/3 flex flex-col items-center sm:items-start text-center sm:text-left mb-4 sm:mb-0">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="inline-flex items-center justify-center w-8 h-8 rounded-lg shadow-inner border" style={{ backgroundColor: `${corAcuFin}15`, color: corAcuFin, borderColor: `${corAcuFin}40` }}>
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            <div onClick={() => setSelAcuraciaCard(selAcuraciaCard === 'bruta' ? null : 'bruta')} className={`p-4 sm:p-8 flex flex-col sm:flex-row items-center justify-between relative overflow-hidden group transition-colors flex-1 cursor-pointer ${selAcuraciaCard === 'bruta' ? 'bg-[#1c1612] shadow-[inset_0_0_20px_rgba(245,130,32,0.1)]' : 'hover:bg-[#1a1a1a]'}`}>
+              <div className="w-full sm:w-2/3 flex flex-col items-center sm:items-start text-center sm:text-left mb-3 sm:mb-0 min-w-0">
+                <div className="flex items-center gap-2 mb-2 w-full justify-center sm:justify-start">
+                  <div className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg shadow-inner border shrink-0" style={{ backgroundColor: `${corAcuFin}15`, color: corAcuFin, borderColor: `${corAcuFin}40` }}>
+                    <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                   </div>
-                  <h3 className="text-xs sm:text-sm font-black tracking-[0.1em] text-white uppercase">ACURÁCIA FINANCEIRA (BRUTA) — {periodoMesLabel}</h3>
+                  <h3 className="text-[11px] sm:text-sm font-black tracking-tight sm:tracking-[0.1em] text-white uppercase leading-tight">ACURÁCIA FINANCEIRA<br className="sm:hidden" /> BRUTA — {periodoMesLabel}</h3>
                 </div>
-                <p className="text-[11px] text-muted leading-relaxed mb-3">Impacto financeiro absoluto no saldo contábil.</p>
-                <div className="flex items-center gap-2 mb-3 bg-[#0a0a0a] border border-[#222222] px-2.5 py-1.5 rounded-lg text-[11px] font-mono shadow-inner">
+                <p className="text-[10px] sm:text-[11px] text-muted leading-relaxed mb-2 sm:mb-3">Impacto financeiro absoluto no saldo contábil.</p>
+                <div className="flex items-center gap-2 mb-2 sm:mb-3 bg-[#0a0a0a] border border-[#222222] px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-mono shadow-inner">
                    <span className="text-[#8c9ba5] uppercase font-bold">Impacto Bruto:</span><span className="text-[#e74c3c] font-bold">{atualImpBruto.toFixed(2)}%</span>
                 </div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold border shadow-sm" style={{ backgroundColor: `${corAcuFin}15`, borderColor: `${corAcuFin}35`, color: corAcuFin }}>
-                   <span className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: corAcuFin }}></span><span>CONFIABILIDADE: {getStatusConf(atualAcuFin)}</span>
+                <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[9px] sm:text-[10px] font-bold border shadow-sm" style={{ backgroundColor: `${corAcuFin}15`, borderColor: `${corAcuFin}35`, color: corAcuFin }}>
+                   <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full animate-pulse" style={{ backgroundColor: corAcuFin }}></span><span>STATUS: {getStatusConf(atualAcuFin)}</span>
                 </div>
               </div>
-              <div className="w-full sm:w-1/3 flex justify-center items-center pointer-events-none relative min-w-[130px]">
-                <Plot data={[{ type: "pie", values: [stats.acuraciaValor, Math.max(0, 100 - stats.acuraciaValor)], hole: DONUT_HOLE, sort: false, direction: 'clockwise', rotation: 90, textinfo: 'none', hoverinfo: 'none', marker: { colors: [corAcuFin, '#2A2A2A'], line: { width: 0 } } }]} layout={{ ...DONUT_LAYOUT, height: 130, annotations: [{ text: `${stats.acuraciaValor.toFixed(2)}%`, font: { size: 16, color: corAcuFin, family: 'Inter', weight: 900 }, showarrow: false, x: 0.5, y: 0.5 }] }} config={{ displayModeBar: false, responsive: true }} style={{ width: '100%', maxWidth: '130px' }} />
+              <div className="w-full sm:w-1/3 flex justify-center items-center pointer-events-none relative min-w-0 mt-2 sm:mt-0">
+                <Plot data={[{ type: "pie", values: [stats.acuraciaValor, Math.max(0, 100 - stats.acuraciaValor)], hole: DONUT_HOLE, sort: false, direction: 'clockwise', rotation: 90, textinfo: 'none', hoverinfo: 'none', marker: { colors: [corAcuFin, '#2A2A2A'], line: { width: 0 } } }]} layout={{ ...DONUT_LAYOUT, height: 110, annotations: [{ text: `${stats.acuraciaValor.toFixed(2)}%`, font: { size: 14, color: corAcuFin, family: 'Inter', weight: 900 }, showarrow: false, x: 0.5, y: 0.5 }] }} config={{ displayModeBar: false, responsive: true }} style={{ width: '100%', maxWidth: '110px' }} />
               </div>
             </div>
 
-            <div onClick={() => setSelAcuraciaCard(selAcuraciaCard === 'liquida' ? null : 'liquida')} className={`p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between relative overflow-hidden group transition-colors flex-1 cursor-pointer ${selAcuraciaCard === 'liquida' ? 'bg-[#1c1612] shadow-[inset_0_0_20px_rgba(245,130,32,0.1)]' : 'hover:bg-[#1a1a1a]'}`}>
-              <div className="w-full sm:w-2/3 flex flex-col items-center sm:items-start text-center sm:text-left mb-4 sm:mb-0">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="inline-flex items-center justify-center w-8 h-8 rounded-lg shadow-inner border" style={{ backgroundColor: `${corAcuLiq}15`, color: corAcuLiq, borderColor: `${corAcuLiq}40` }}>
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            <div onClick={() => setSelAcuraciaCard(selAcuraciaCard === 'liquida' ? null : 'liquida')} className={`p-4 sm:p-8 flex flex-col sm:flex-row items-center justify-between relative overflow-hidden group transition-colors flex-1 cursor-pointer ${selAcuraciaCard === 'liquida' ? 'bg-[#1c1612] shadow-[inset_0_0_20px_rgba(245,130,32,0.1)]' : 'hover:bg-[#1a1a1a]'}`}>
+              <div className="w-full sm:w-2/3 flex flex-col items-center sm:items-start text-center sm:text-left mb-3 sm:mb-0 min-w-0">
+                <div className="flex items-center gap-2 mb-2 w-full justify-center sm:justify-start">
+                  <div className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg shadow-inner border shrink-0" style={{ backgroundColor: `${corAcuLiq}15`, color: corAcuLiq, borderColor: `${corAcuLiq}40` }}>
+                    <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                   </div>
-                  <h3 className="text-xs sm:text-sm font-black tracking-[0.1em] text-white uppercase">ACURÁCIA FINANCEIRA (LÍQUIDA) — {periodoMesLabel}</h3>
+                  <h3 className="text-[11px] sm:text-sm font-black tracking-tight sm:tracking-[0.1em] text-white uppercase leading-tight">ACURÁCIA FINANCEIRA<br className="sm:hidden" /> LÍQUIDA — {periodoMesLabel}</h3>
                 </div>
-                <p className="text-[11px] text-muted leading-relaxed mb-3">Impacto financeiro real compensado.</p>
-                <div className="flex items-center gap-2 mb-3 bg-[#0a0a0a] border border-[#222222] px-2.5 py-1.5 rounded-lg text-[11px] font-mono shadow-inner">
+                <p className="text-[10px] sm:text-[11px] text-muted leading-relaxed mb-2 sm:mb-3">Impacto financeiro real compensado.</p>
+                <div className="flex items-center gap-2 mb-2 sm:mb-3 bg-[#0a0a0a] border border-[#222222] px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-mono shadow-inner">
                    <span className="text-[#8c9ba5] uppercase font-bold">Impacto Líquido:</span><span className="text-[#e74c3c] font-bold">{atualImpLiq > 0 ? '+' : ''}{atualImpLiq.toFixed(2)}%</span>
                 </div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold border shadow-sm" style={{ backgroundColor: `${corAcuLiq}15`, borderColor: `${corAcuLiq}35`, color: corAcuLiq }}>
-                   <span className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: corAcuLiq }}></span><span>CONFIABILIDADE: {getStatusConf(atualAcuLiq)}</span>
+                <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[9px] sm:text-[10px] font-bold border shadow-sm" style={{ backgroundColor: `${corAcuLiq}15`, borderColor: `${corAcuLiq}35`, color: corAcuLiq }}>
+                   <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full animate-pulse" style={{ backgroundColor: corAcuLiq }}></span><span>STATUS: {getStatusConf(atualAcuLiq)}</span>
                 </div>
               </div>
-              <div className="w-full sm:w-1/3 flex justify-center items-center pointer-events-none relative min-w-[130px]">
-                <Plot data={[{ type: "pie", values: [stats.acuraciaLiquida, Math.max(0, 100 - stats.acuraciaLiquida)], hole: DONUT_HOLE, sort: false, direction: 'clockwise', rotation: 90, textinfo: 'none', hoverinfo: 'none', marker: { colors: [corAcuLiq, '#2A2A2A'], line: { width: 0 } } }]} layout={{ ...DONUT_LAYOUT, height: 130, annotations: [{ text: `${stats.acuraciaLiquida.toFixed(2)}%`, font: { size: 16, color: corAcuLiq, family: 'Inter', weight: 900 }, showarrow: false, x: 0.5, y: 0.5 }] }} config={{ displayModeBar: false, responsive: true }} style={{ width: '100%', maxWidth: '130px' }} />
+              <div className="w-full sm:w-1/3 flex justify-center items-center pointer-events-none relative min-w-0 mt-2 sm:mt-0">
+                <Plot data={[{ type: "pie", values: [stats.acuraciaLiquida, Math.max(0, 100 - stats.acuraciaLiquida)], hole: DONUT_HOLE, sort: false, direction: 'clockwise', rotation: 90, textinfo: 'none', hoverinfo: 'none', marker: { colors: [corAcuLiq, '#2A2A2A'], line: { width: 0 } } }]} layout={{ ...DONUT_LAYOUT, height: 110, annotations: [{ text: `${stats.acuraciaLiquida.toFixed(2)}%`, font: { size: 14, color: corAcuLiq, family: 'Inter', weight: 900 }, showarrow: false, x: 0.5, y: 0.5 }] }} config={{ displayModeBar: false, responsive: true }} style={{ width: '100%', maxWidth: '110px' }} />
               </div>
             </div>
 
-            <div onClick={() => setSelAcuraciaCard(selAcuraciaCard === 'fisica' ? null : 'fisica')} className={`p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between relative overflow-hidden group transition-colors flex-1 cursor-pointer ${selAcuraciaCard === 'fisica' ? 'bg-[#1c1612] shadow-[inset_0_0_20px_rgba(245,130,32,0.1)]' : 'hover:bg-[#1a1a1a]'}`}>
-              <div className="w-full sm:w-2/3 flex flex-col items-center sm:items-start text-center sm:text-left mb-4 sm:mb-0">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="inline-flex items-center justify-center w-8 h-8 rounded-lg shadow-inner border" style={{ backgroundColor: `${corAcuFis}15`, color: corAcuFis, borderColor: `${corAcuFis}40` }}>
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+            <div onClick={() => setSelAcuraciaCard(selAcuraciaCard === 'fisica' ? null : 'fisica')} className={`p-4 sm:p-8 flex flex-col sm:flex-row items-center justify-between relative overflow-hidden group transition-colors flex-1 cursor-pointer ${selAcuraciaCard === 'fisica' ? 'bg-[#1c1612] shadow-[inset_0_0_20px_rgba(245,130,32,0.1)]' : 'hover:bg-[#1a1a1a]'}`}>
+              <div className="w-full sm:w-2/3 flex flex-col items-center sm:items-start text-center sm:text-left mb-3 sm:mb-0 min-w-0">
+                <div className="flex items-center gap-2 mb-2 w-full justify-center sm:justify-start">
+                  <div className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg shadow-inner border shrink-0" style={{ backgroundColor: `${corAcuFis}15`, color: corAcuFis, borderColor: `${corAcuFis}40` }}>
+                    <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
                   </div>
-                  <h3 className="text-xs sm:text-sm font-black tracking-[0.1em] text-white uppercase">ACURÁCIA FÍSICA (ITENS) — {periodoMesLabel}</h3>
+                  <h3 className="text-[11px] sm:text-sm font-black tracking-tight sm:tracking-[0.1em] text-white uppercase leading-tight">ACURÁCIA FÍSICA<br className="sm:hidden" /> (ITENS) — {periodoMesLabel}</h3>
                 </div>
-                <p className="text-[11px] text-muted leading-relaxed mb-3">Precisão da contagem física linha a linha.</p>
-                <div className="flex items-center gap-2 mb-3 bg-[#0a0a0a] border border-[#222222] px-2.5 py-1.5 rounded-lg text-[11px] font-mono shadow-inner">
+                <p className="text-[10px] sm:text-[11px] text-muted leading-relaxed mb-2 sm:mb-3">Precisão da contagem física linha a linha.</p>
+                <div className="flex items-center gap-2 mb-2 sm:mb-3 bg-[#0a0a0a] border border-[#222222] px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-mono shadow-inner">
                    <span className="text-[#8c9ba5] uppercase font-bold">Taxa de Divergência:</span><span className="text-[#e74c3c] font-bold">{atualTaxaDiv.toFixed(2)}%</span>
                 </div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold border shadow-sm" style={{ backgroundColor: `${corAcuFis}15`, borderColor: `${corAcuFis}35`, color: corAcuFis }}>
-                   <span className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: corAcuFis }}></span><span>CONFIABILIDADE: {getStatusConf(atualAcuFis)}</span>
+                <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[9px] sm:text-[10px] font-bold border shadow-sm" style={{ backgroundColor: `${corAcuFis}15`, borderColor: `${corAcuFis}35`, color: corAcuFis }}>
+                   <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full animate-pulse" style={{ backgroundColor: corAcuFis }}></span><span>STATUS: {getStatusConf(atualAcuFis)}</span>
                 </div>
               </div>
-              <div className="w-full sm:w-1/3 flex justify-center items-center pointer-events-none relative min-w-[130px]">
-                <Plot data={[{ type: "pie", values: [stats.acuraciaItens, Math.max(0, 100 - stats.acuraciaItens)], hole: DONUT_HOLE, sort: false, direction: 'clockwise', rotation: 90, textinfo: 'none', hoverinfo: 'none', marker: { colors: [corAcuFis, '#2A2A2A'], line: { width: 0 } } }]} layout={{ ...DONUT_LAYOUT, height: 130, annotations: [{ text: `${stats.acuraciaItens.toFixed(2)}%`, font: { size: 16, color: corAcuFis, family: 'Inter', weight: 900 }, showarrow: false, x: 0.5, y: 0.5 }] }} config={{ displayModeBar: false, responsive: true }} style={{ width: '100%', maxWidth: '130px' }} />
+              <div className="w-full sm:w-1/3 flex justify-center items-center pointer-events-none relative min-w-0 mt-2 sm:mt-0">
+                <Plot data={[{ type: "pie", values: [stats.acuraciaItens, Math.max(0, 100 - stats.acuraciaItens)], hole: DONUT_HOLE, sort: false, direction: 'clockwise', rotation: 90, textinfo: 'none', hoverinfo: 'none', marker: { colors: [corAcuFis, '#2A2A2A'], line: { width: 0 } } }]} layout={{ ...DONUT_LAYOUT, height: 110, annotations: [{ text: `${stats.acuraciaItens.toFixed(2)}%`, font: { size: 14, color: corAcuFis, family: 'Inter', weight: 900 }, showarrow: false, x: 0.5, y: 0.5 }] }} config={{ displayModeBar: false, responsive: true }} style={{ width: '100%', maxWidth: '110px' }} />
               </div>
             </div>
 
@@ -2219,7 +2231,7 @@ export default function PainelInventarios({ data = [] }) {
                           style={{ backgroundColor: `${cor}15`, borderColor: `${cor}35`, color: cor }}
                         >
                           <span className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: cor }} />
-                          <span>CONFIABILIDADE: {getStatusConf(card.value)}</span>
+                          <span>STATUS: {getStatusConf(card.value)}</span>
                         </div>
                       </div>
                       <div className="w-[110px] h-[110px] shrink-0 flex items-center justify-center pointer-events-none">
