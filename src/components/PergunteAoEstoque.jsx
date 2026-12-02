@@ -1,5 +1,5 @@
 // src/components/PergunteAoEstoque.jsx
-// Versão responsiva + tema VisaoGeral (dark executive) + chat modernizado — Âmbar Energia
+// Chat moderno estilo DeepSeek + tema VisaoGeral — Âmbar Energia
 
 import React, { useState, useRef, useEffect } from 'react';
 import {
@@ -305,7 +305,7 @@ function MarkdownRenderer({ text }) {
       elements.push(
         <h4
           key={`h-${i}`}
-          className="mt-3 mb-1.5 text-sm font-bold text-[#f58220] tracking-wide border-b border-[#2A2A2A]/80 pb-1"
+          className="mt-3 mb-1.5 text-sm font-bold text-[#f58220] tracking-wide"
         >
           {formatInline(trimmed.replace(/^#{2,3}\s+/, ''))}
         </h4>
@@ -382,7 +382,7 @@ export default function PergunteAoEstoque({ data = [], loading = false }) {
     {
       id: 1,
       sender: 'bot',
-      text: 'Olá! Sou a assistente do **Almoxarifado Âmbar Energia**, conectada à **Base**.\n\nConsultas genéricas consideram **tudo** do período. Filtros (ativas, crítico, APL, insumos…) só entram se você pedir.\nHistórico ativo até limpar o chat.',
+      text: 'Olá! Sou a assistente do **Almoxarifado Âmbar Energia**, conectada à **Base**.\n\nConsultas genéricas consideram **tudo** do período. Filtros (ativas, crítico, APL, insumos…) só entram se você pedir.',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       badge: 'Base Conectada'
     }
@@ -393,10 +393,13 @@ export default function PergunteAoEstoque({ data = [], loading = false }) {
   const [visibleSqlId, setVisibleSqlId] = useState(null);
   const [dbPeriodoRecente, setDbPeriodoRecente] = useState({ mes: null, ano: null });
   const [dbConnected, setDbConnected] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(true);
 
   const chatEndRef = useRef(null);
   const geminiApiKey = import.meta.env.VITE_GEMINI_API_KEY;
   const groqApiKey = import.meta.env.VITE_GROQ_API_KEY;
+
+  const hasUserMessages = messages.some(m => m.sender === 'user');
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -977,6 +980,8 @@ INSTRUÇÕES:
     const query = (textToSend || input).trim();
     if (!query || isLoading) return;
 
+    setShowSuggestions(false);
+
     setMessages((prev) => [
       ...prev,
       {
@@ -1065,211 +1070,185 @@ INSTRUÇÕES:
       {
         id: Date.now(),
         sender: 'bot',
-        text: 'Histórico e memória limpos. Pode perguntar novamente na Base.',
+        text: 'Histórico limpo. Pode perguntar novamente.',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         badge: 'Pronto'
       }
     ]);
+    setShowSuggestions(true);
   };
 
   const isReady = dbConnected || (!loading && data.length > 0);
   const periodoAtual = getPeriodoMaisRecente();
 
   return (
-    <div className="flex flex-col w-full max-w-6xl mx-auto p-3 sm:p-4 md:p-6 text-white min-h-[100dvh] sm:min-h-[calc(100vh-6rem)] h-[100dvh] sm:h-[calc(100vh-6rem)] bg-[#080808]">
-      {/* Header */}
-      <div className="flex flex-col gap-3 p-3 sm:p-4 mb-3 sm:mb-4 rounded-2xl bg-[#161616] border border-[#2A2A2A] shadow-lg">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="relative p-2 sm:p-2.5 rounded-xl bg-[#2a1610] border border-[#f58220]/30 text-[#f58220] shrink-0 shadow-inner">
-              <Sparkles className="w-5 h-5 sm:w-6 sm:h-6" />
-              <span
-                className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-[#161616] ${
-                  isReady ? 'bg-emerald-500' : 'bg-amber-500'
-                }`}
-              />
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <h2 className="text-base sm:text-lg font-black tracking-wider text-white uppercase">
-                  Pergunte ao Estoque
-                </h2>
-                {dbConnected ? (
-                  <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-                    <Database className="w-3 h-3" /> Base Ativa
-                  </span>
-                ) : loading ? (
-                  <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-amber-500/10 border border-amber-500/30 text-amber-400">
-                    <RefreshCw className="w-3 h-3 animate-spin" /> Conectando...
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-                    <CheckCircle2 className="w-3 h-3" /> {data.length.toLocaleString('pt-BR')} em memória
-                  </span>
-                )}
-                {periodoAtual.mes && periodoAtual.ano && (
-                  <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] bg-[#1a1a1a] border border-[#2A2A2A] text-[#8c9ba5]">
-                    <Calendar className="w-3 h-3 text-[#f58220]" />
-                    {String(periodoAtual.mes).padStart(2, '0')}/{periodoAtual.ano}
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] sm:text-xs text-[#8c9ba5] mt-0.5 leading-snug">
-                Padrão = base completa • Filtros só se você pedir • Âmbar Energia
-              </p>
-            </div>
+    <div className="flex flex-col h-[100dvh] sm:h-[calc(100vh-4rem)] w-full max-w-4xl mx-auto bg-[#0a0a0a] text-white">
+      {/* Minimal Header */}
+      <div className="flex items-center justify-between px-4 py-3 border-b border-[#2A2A2A]/50">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-full bg-[#f58220]/10 flex items-center justify-center">
+            <Sparkles className="w-4 h-4 text-[#f58220]" />
           </div>
+          <span className="font-medium text-sm text-white">Pergunte ao Estoque</span>
+          {isReady && (
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+          )}
         </div>
         <button
           onClick={handleClearChat}
-          className="self-start sm:self-end flex items-center gap-2 px-3 py-2 text-xs text-[#8c9ba5] rounded-lg bg-[#1a1a1a] border border-[#2A2A2A] hover:border-[#f58220]/50 hover:text-white active:scale-[0.98] min-h-[40px] transition-all"
+          className="text-xs text-[#8c9ba5] hover:text-white flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-[#1a1a1a] transition-colors"
         >
-          <Trash2 className="w-4 h-4" />
-          Limpar Chat
+          <Trash2 className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Limpar</span>
         </button>
       </div>
 
-      {/* Sugestões */}
-      <div className="mb-3 sm:mb-4">
-        <div className="flex items-center gap-2 mb-2 text-[11px] font-semibold uppercase text-[#8c9ba5]">
-          <HelpCircle className="w-3.5 h-3.5 text-[#f58220]" />
-          Consultas Sugeridas
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-          {SUGGESTIONS.map((s, i) => (
-            <button
-              key={i}
-              onClick={() => handleSend(s)}
-              disabled={isLoading || !isReady}
-              className="flex items-center justify-between p-3 text-left rounded-xl bg-[#161616] border border-[#2A2A2A] hover:border-[#f58220]/60 text-xs text-gray-300 disabled:opacity-40 min-h-[52px] active:scale-[0.99] transition-all"
-            >
-              <span className="line-clamp-2 pr-2">{s}</span>
-              <ArrowRight className="w-3.5 h-3.5 text-[#8c9ba5] shrink-0" />
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* Messages Area */}
+      <div className="flex-1 overflow-y-auto px-4 py-6 space-y-6 custom-scrollbar">
+        {!hasUserMessages && (
+          <div className="flex flex-col items-center justify-center h-full min-h-[300px] text-center px-4">
+            <div className="w-16 h-16 rounded-2xl bg-[#f58220]/10 border border-[#f58220]/20 flex items-center justify-center mb-6">
+              <Sparkles className="w-8 h-8 text-[#f58220]" />
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-semibold text-white mb-2">
+              Como posso te ajudar hoje?
+            </h2>
+            <p className="text-[#8c9ba5] text-sm max-w-md">
+              Pergunte sobre valor de estoque, consumo, itens críticos, ativas ou qualquer análise do almoxarifado.
+            </p>
+          </div>
+        )}
 
-      {/* Chat */}
-      <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4 sm:space-y-5 rounded-2xl bg-[#0c0c0c] border border-[#2A2A2A] custom-scrollbar min-h-0">
-        {messages.map((msg) => (
+        {messages.filter(m => m.id !== 1 || hasUserMessages).map((msg) => (
           <div
             key={msg.id}
-            className={`flex items-start gap-2.5 sm:gap-3 ${msg.sender === 'user' ? 'flex-row-reverse' : 'flex-row'}`}
+            className={`flex gap-3 ${msg.sender === 'user' ? 'flex-row-reverse' : ''}`}
           >
             <div
-              className={`flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-xl shrink-0 border ${
+              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
                 msg.sender === 'user'
-                  ? 'bg-[#1a1a1a] border-[#2A2A2A]'
-                  : 'bg-[#2a1610] border-[#f58220]/40 text-[#f58220]'
+                  ? 'bg-[#2A2A2A]'
+                  : 'bg-[#f58220]/10'
               }`}
             >
-              {msg.sender === 'user' ? <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Bot className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
-            </div>
-            <div
-              className={`max-w-[92%] sm:max-w-[88%] rounded-2xl p-3 sm:p-4 text-sm shadow-sm ${
-                msg.sender === 'user'
-                  ? 'bg-gradient-to-br from-[#f58220] to-[#d46b14] text-white rounded-tr-none'
-                  : 'bg-[#161616] border border-[#2A2A2A] rounded-tl-none'
-              }`}
-            >
-              {msg.sender === 'bot' && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-[#2A2A2A]/70">
-                  <span className="text-[10px] font-semibold uppercase text-[#f58220]">
-                    {msg.badge || 'Análise'}
-                  </span>
-                  <div className="flex items-center gap-2 sm:gap-3">
-                    {msg.sql && (
-                      <button
-                        onClick={() => setVisibleSqlId(visibleSqlId === msg.id ? null : msg.id)}
-                        className="flex items-center gap-1 text-[11px] text-[#8c9ba5] hover:text-[#f58220] min-h-[32px] px-1 transition-colors"
-                      >
-                        <Code2 className="w-3.5 h-3.5" />
-                        <span className="hidden xs:inline">{visibleSqlId === msg.id ? 'Ocultar SQL' : 'Ver SQL'}</span>
-                        <span className="xs:hidden">{visibleSqlId === msg.id ? 'Ocultar' : 'SQL'}</span>
-                      </button>
-                    )}
-                    <button
-                      onClick={() => handleCopy(msg.id, msg.text)}
-                      className="flex items-center gap-1 text-[11px] text-[#8c9ba5] hover:text-gray-300 min-h-[32px] px-1 transition-colors"
-                    >
-                      {copiedId === msg.id ? (
-                        <>
-                          <Check className="w-3 h-3 text-emerald-400" />
-                          <span className="text-emerald-400">Copiado</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3 h-3" />
-                          Copiar
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              )}
-              {msg.sender === 'bot' && msg.sql && visibleSqlId === msg.id && (
-                <div className="mb-3 p-2.5 rounded-lg bg-[#0c0c0c] border border-[#2A2A2A] font-mono text-[11px] text-emerald-400 overflow-x-auto">
-                  {msg.sql}
-                </div>
-              )}
               {msg.sender === 'user' ? (
-                <p className="whitespace-pre-wrap text-sm">{msg.text}</p>
+                <User className="w-4 h-4 text-gray-300" />
               ) : (
-                <MarkdownRenderer text={msg.text} />
+                <Bot className="w-4 h-4 text-[#f58220]" />
               )}
-              <span
-                className={`block mt-2 text-[10px] ${
-                  msg.sender === 'user' ? 'text-orange-100/80 text-right' : 'text-[#8c9ba5] text-right'
+            </div>
+            <div className={`max-w-[85%] sm:max-w-[75%] ${msg.sender === 'user' ? 'items-end' : ''}`}>
+              <div
+                className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                  msg.sender === 'user'
+                    ? 'bg-[#2A2A2A] text-white'
+                    : 'bg-transparent text-gray-200'
                 }`}
               >
-                {msg.timestamp}
-              </span>
+                {msg.sender === 'bot' && msg.badge && (
+                  <div className="text-[10px] text-[#f58220] font-medium mb-1.5 uppercase tracking-wide">
+                    {msg.badge}
+                  </div>
+                )}
+                {msg.sender === 'user' ? (
+                  <p className="whitespace-pre-wrap">{msg.text}</p>
+                ) : (
+                  <MarkdownRenderer text={msg.text} />
+                )}
+                {msg.sender === 'bot' && msg.sql && (
+                  <div className="mt-3">
+                    <button
+                      onClick={() => setVisibleSqlId(visibleSqlId === msg.id ? null : msg.id)}
+                      className="text-[11px] text-[#8c9ba5] hover:text-[#f58220] flex items-center gap-1"
+                    >
+                      <Code2 className="w-3 h-3" />
+                      {visibleSqlId === msg.id ? 'Ocultar SQL' : 'Ver SQL'}
+                    </button>
+                    {visibleSqlId === msg.id && (
+                      <pre className="mt-2 p-3 rounded-lg bg-[#0c0c0c] border border-[#2A2A2A] text-[11px] text-emerald-400 overflow-x-auto font-mono">
+                        {msg.sql}
+                      </pre>
+                    )}
+                  </div>
+                )}
+              </div>
+              <div className={`flex items-center gap-2 mt-1 ${msg.sender === 'user' ? 'justify-end' : ''}`}>
+                <span className="text-[10px] text-[#555]">{msg.timestamp}</span>
+                {msg.sender === 'bot' && (
+                  <button
+                    onClick={() => handleCopy(msg.id, msg.text)}
+                    className="text-[#555] hover:text-gray-300"
+                  >
+                    {copiedId === msg.id ? (
+                      <Check className="w-3 h-3 text-emerald-400" />
+                    ) : (
+                      <Copy className="w-3 h-3" />
+                    )}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         ))}
 
         {isLoading && (
-          <div className="flex items-start gap-2.5 sm:gap-3">
-            <div className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#2a1610] border border-[#f58220]/40 text-[#f58220]">
-              <Bot className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <div className="flex gap-3">
+            <div className="w-8 h-8 rounded-full bg-[#f58220]/10 flex items-center justify-center">
+              <Bot className="w-4 h-4 text-[#f58220]" />
             </div>
-            <div className="bg-[#161616] border border-[#2A2A2A] rounded-2xl rounded-tl-none p-3 sm:p-4 text-sm text-gray-300 flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 text-sm text-[#8c9ba5] py-2">
               <Loader2 className="w-4 h-4 animate-spin text-[#f58220]" />
-              <span>Consultando a Base...</span>
+              Consultando a Base...
             </div>
           </div>
         )}
         <div ref={chatEndRef} />
       </div>
 
-      {/* Input */}
-      <div className="mt-3 sm:mt-4 pb-1">
-        <div className="relative flex items-center rounded-2xl bg-[#161616] border border-[#2A2A2A] focus-within:border-[#f58220] p-1.5 sm:p-2 transition-all">
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            disabled={isLoading || !isReady}
-            placeholder={
-              isReady
-                ? 'Ex: valor do estoque 08,09,10/2026 | ativas | críticos | quem mais consumiu'
-                : 'Conectando à Base...'
-            }
-            className="flex-1 bg-transparent px-2.5 sm:px-3 py-2.5 sm:py-2 text-sm text-white placeholder-[#8c9ba5] focus:outline-none disabled:opacity-50 min-h-[44px]"
-          />
-          <button
-            onClick={() => handleSend()}
-            disabled={!input.trim() || isLoading || !isReady}
-            className="p-3 rounded-xl bg-[#f58220] text-white hover:bg-[#d46b14] disabled:opacity-40 min-w-[44px] min-h-[44px] flex items-center justify-center active:scale-95 transition-all shadow-sm"
-          >
-            <Send className="w-4 h-4" />
-          </button>
+      {/* Suggestions (only when no user messages) */}
+      {showSuggestions && !hasUserMessages && (
+        <div className="px-4 pb-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-2xl mx-auto">
+            {SUGGESTIONS.map((s, i) => (
+              <button
+                key={i}
+                onClick={() => handleSend(s)}
+                disabled={isLoading || !isReady}
+                className="text-left px-3 py-2.5 rounded-xl border border-[#2A2A2A] bg-[#111] hover:border-[#f58220]/40 hover:bg-[#161616] text-xs text-gray-300 transition-all disabled:opacity-40"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
         </div>
-        <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-[11px] text-center text-[#8c9ba5] px-2">
-          Sem termo especial = base completa do período • Filtros só sob demanda • Âmbar Energia
-        </p>
+      )}
+
+      {/* Input */}
+      <div className="p-4 border-t border-[#2A2A2A]/50">
+        <div className="max-w-2xl mx-auto">
+          <div className="relative flex items-end rounded-2xl bg-[#161616] border border-[#2A2A2A] focus-within:border-[#f58220]/50 transition-colors">
+            <textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              disabled={isLoading || !isReady}
+              placeholder={isReady ? 'Pergunte sobre o estoque...' : 'Conectando...'}
+              rows={1}
+              className="flex-1 bg-transparent px-4 py-3 text-sm text-white placeholder-[#666] focus:outline-none disabled:opacity-50 resize-none max-h-32"
+              style={{ minHeight: '44px' }}
+            />
+            <button
+              onClick={() => handleSend()}
+              disabled={!input.trim() || isLoading || !isReady}
+              className="m-1.5 p-2.5 rounded-xl bg-[#f58220] text-white hover:bg-[#e07010] disabled:opacity-30 disabled:hover:bg-[#f58220] transition-all"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </div>
+          <p className="text-[10px] text-center text-[#555] mt-2">
+            Âmbar Energia • Base completa por padrão
+          </p>
+        </div>
       </div>
     </div>
   );
