@@ -1,4 +1,5 @@
 // src/components/PergunteAoEstoque.jsx
+// Versão responsiva + tema VisaoGeral (dark executive) + chat modernizado — Âmbar Energia
 
 import React, { useState, useRef, useEffect } from 'react';
 import {
@@ -15,7 +16,8 @@ import {
   Copy,
   Check,
   Calendar,
-  Code2
+  Code2,
+  Loader2
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
@@ -215,7 +217,7 @@ function MarkdownRenderer({ text }) {
         parts.push(
           <code
             key={key++}
-            className="px-1.5 py-0.5 mx-0.5 text-xs font-mono rounded bg-[#1E2433] text-[#FF8533] border border-[#CC5500]/30"
+            className="px-1.5 py-0.5 mx-0.5 text-xs font-mono rounded bg-[#1a1a1a] text-[#f58220] border border-[#f58220]/30"
           >
             {match[1]}
           </code>
@@ -261,11 +263,11 @@ function MarkdownRenderer({ text }) {
         elements.push(
           <div
             key={`table-${i}`}
-            className="my-3 overflow-x-auto rounded-lg border border-gray-800 bg-[#0D0F12]/90 shadow-inner"
+            className="my-3 overflow-x-auto rounded-lg border border-[#2A2A2A] bg-[#0c0c0c]/90"
           >
             <table className="w-full text-left border-collapse text-xs min-w-[480px]">
               <thead>
-                <tr className="bg-[#181D29] border-b border-gray-800 text-[#FF8533] uppercase tracking-wider text-[11px]">
+                <tr className="bg-[#1a1a1a] border-b border-[#2A2A2A] text-[#f58220] uppercase tracking-wider text-[11px]">
                   {headers.map((h, idx) => (
                     <th key={idx} className="py-2.5 px-3 font-semibold whitespace-nowrap">
                       {formatInline(h)}
@@ -273,9 +275,9 @@ function MarkdownRenderer({ text }) {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-800/70">
+              <tbody className="divide-y divide-[#2A2A2A]/70">
                 {rows.map((row, rIdx) => (
-                  <tr key={rIdx} className="hover:bg-[#1A1F2C]/70 transition-colors">
+                  <tr key={rIdx} className="hover:bg-[#1a1a1a]/70 transition-colors">
                     {row.map((cell, cIdx) => {
                       const isNumeric = cell.includes('R$') || /^-?[\d.,]+%?$/.test(cell);
                       return (
@@ -303,7 +305,7 @@ function MarkdownRenderer({ text }) {
       elements.push(
         <h4
           key={`h-${i}`}
-          className="mt-3 mb-1.5 text-sm font-bold text-[#FF8533] tracking-wide border-b border-gray-800/80 pb-1"
+          className="mt-3 mb-1.5 text-sm font-bold text-[#f58220] tracking-wide border-b border-[#2A2A2A]/80 pb-1"
         >
           {formatInline(trimmed.replace(/^#{2,3}\s+/, ''))}
         </h4>
@@ -313,7 +315,7 @@ function MarkdownRenderer({ text }) {
     }
 
     if (trimmed === '---' || trimmed === '***') {
-      elements.push(<hr key={`hr-${i}`} className="my-3 border-gray-800" />);
+      elements.push(<hr key={`hr-${i}`} className="my-3 border-[#2A2A2A]" />);
       i++;
       continue;
     }
@@ -321,7 +323,7 @@ function MarkdownRenderer({ text }) {
     if (/^[•\-*]\s+/.test(trimmed)) {
       elements.push(
         <div key={`ul-${i}`} className="flex items-start gap-2 my-1 pl-1">
-          <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#CC5500] shrink-0" />
+          <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#f58220] shrink-0" />
           <span className="text-gray-200 leading-relaxed text-sm">
             {formatInline(trimmed.replace(/^[•\-*]\s+/, ''))}
           </span>
@@ -335,7 +337,7 @@ function MarkdownRenderer({ text }) {
     if (numMatch) {
       elements.push(
         <div key={`ol-${i}`} className="flex items-start gap-2 my-1.5 pl-1">
-          <span className="px-1.5 py-0.5 text-[11px] font-bold rounded bg-[#CC5500]/20 text-[#FF8533] border border-[#CC5500]/30 shrink-0 mt-0.5">
+          <span className="px-1.5 py-0.5 text-[11px] font-bold rounded bg-[#f58220]/20 text-[#f58220] border border-[#f58220]/30 shrink-0 mt-0.5">
             {numMatch[1]}
           </span>
           <span className="text-gray-200 leading-relaxed text-sm">{formatInline(numMatch[2])}</span>
@@ -1074,22 +1076,22 @@ INSTRUÇÕES:
   const periodoAtual = getPeriodoMaisRecente();
 
   return (
-    <div className="flex flex-col w-full max-w-6xl mx-auto p-3 sm:p-4 md:p-6 text-gray-100 min-h-[100dvh] sm:min-h-[calc(100vh-6rem)] h-[100dvh] sm:h-[calc(100vh-6rem)]">
+    <div className="flex flex-col w-full max-w-6xl mx-auto p-3 sm:p-4 md:p-6 text-white min-h-[100dvh] sm:min-h-[calc(100vh-6rem)] h-[100dvh] sm:h-[calc(100vh-6rem)] bg-[#080808]">
       {/* Header */}
-      <div className="flex flex-col gap-3 p-3 sm:p-4 mb-3 sm:mb-4 rounded-xl bg-gradient-to-r from-[#12161F] via-[#151A25] to-[#12161F] border border-[#CC5500]/30 shadow-lg">
+      <div className="flex flex-col gap-3 p-3 sm:p-4 mb-3 sm:mb-4 rounded-2xl bg-[#161616] border border-[#2A2A2A] shadow-lg">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="relative p-2 sm:p-2.5 rounded-xl bg-[#CC5500]/15 border border-[#CC5500]/40 text-[#FF7A1A] shrink-0">
+            <div className="relative p-2 sm:p-2.5 rounded-xl bg-[#2a1610] border border-[#f58220]/30 text-[#f58220] shrink-0 shadow-inner">
               <Sparkles className="w-5 h-5 sm:w-6 sm:h-6" />
               <span
-                className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-[#12161F] ${
+                className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-[#161616] ${
                   isReady ? 'bg-emerald-500' : 'bg-amber-500'
                 }`}
               />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <h2 className="text-base sm:text-lg font-bold tracking-wide text-white uppercase">
+                <h2 className="text-base sm:text-lg font-black tracking-wider text-white uppercase">
                   Pergunte ao Estoque
                 </h2>
                 {dbConnected ? (
@@ -1106,13 +1108,13 @@ INSTRUÇÕES:
                   </span>
                 )}
                 {periodoAtual.mes && periodoAtual.ano && (
-                  <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] bg-[#1E2433] border border-gray-700 text-gray-300">
-                    <Calendar className="w-3 h-3 text-[#FF8533]" />
+                  <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] bg-[#1a1a1a] border border-[#2A2A2A] text-[#8c9ba5]">
+                    <Calendar className="w-3 h-3 text-[#f58220]" />
                     {String(periodoAtual.mes).padStart(2, '0')}/{periodoAtual.ano}
                   </span>
                 )}
               </div>
-              <p className="text-[11px] sm:text-xs text-gray-400 mt-0.5 leading-snug">
+              <p className="text-[11px] sm:text-xs text-[#8c9ba5] mt-0.5 leading-snug">
                 Padrão = base completa • Filtros só se você pedir • Âmbar Energia
               </p>
             </div>
@@ -1120,7 +1122,7 @@ INSTRUÇÕES:
         </div>
         <button
           onClick={handleClearChat}
-          className="self-start sm:self-end flex items-center gap-2 px-3 py-2 text-xs text-gray-400 rounded-lg bg-[#1A1F2C] border border-gray-800 hover:border-[#CC5500]/50 hover:text-white active:scale-[0.98] min-h-[40px]"
+          className="self-start sm:self-end flex items-center gap-2 px-3 py-2 text-xs text-[#8c9ba5] rounded-lg bg-[#1a1a1a] border border-[#2A2A2A] hover:border-[#f58220]/50 hover:text-white active:scale-[0.98] min-h-[40px] transition-all"
         >
           <Trash2 className="w-4 h-4" />
           Limpar Chat
@@ -1129,8 +1131,8 @@ INSTRUÇÕES:
 
       {/* Sugestões */}
       <div className="mb-3 sm:mb-4">
-        <div className="flex items-center gap-2 mb-2 text-[11px] font-semibold uppercase text-gray-400">
-          <HelpCircle className="w-3.5 h-3.5 text-[#CC5500]" />
+        <div className="flex items-center gap-2 mb-2 text-[11px] font-semibold uppercase text-[#8c9ba5]">
+          <HelpCircle className="w-3.5 h-3.5 text-[#f58220]" />
           Consultas Sugeridas
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
@@ -1139,17 +1141,17 @@ INSTRUÇÕES:
               key={i}
               onClick={() => handleSend(s)}
               disabled={isLoading || !isReady}
-              className="flex items-center justify-between p-3 text-left rounded-xl bg-[#12161F] border border-gray-800/90 hover:border-[#CC5500]/60 text-xs text-gray-300 disabled:opacity-40 min-h-[52px] active:scale-[0.99]"
+              className="flex items-center justify-between p-3 text-left rounded-xl bg-[#161616] border border-[#2A2A2A] hover:border-[#f58220]/60 text-xs text-gray-300 disabled:opacity-40 min-h-[52px] active:scale-[0.99] transition-all"
             >
               <span className="line-clamp-2 pr-2">{s}</span>
-              <ArrowRight className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+              <ArrowRight className="w-3.5 h-3.5 text-[#8c9ba5] shrink-0" />
             </button>
           ))}
         </div>
       </div>
 
       {/* Chat */}
-      <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4 sm:space-y-5 rounded-xl bg-[#0D0F12] border border-gray-800/80 custom-scrollbar min-h-0">
+      <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4 sm:space-y-5 rounded-2xl bg-[#0c0c0c] border border-[#2A2A2A] custom-scrollbar min-h-0">
         {messages.map((msg) => (
           <div
             key={msg.id}
@@ -1158,29 +1160,29 @@ INSTRUÇÕES:
             <div
               className={`flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-xl shrink-0 border ${
                 msg.sender === 'user'
-                  ? 'bg-[#1E2433] border-gray-700'
-                  : 'bg-[#CC5500]/15 border-[#CC5500]/40 text-[#FF8533]'
+                  ? 'bg-[#1a1a1a] border-[#2A2A2A]'
+                  : 'bg-[#2a1610] border-[#f58220]/40 text-[#f58220]'
               }`}
             >
               {msg.sender === 'user' ? <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Bot className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
             </div>
             <div
-              className={`max-w-[92%] sm:max-w-[88%] rounded-2xl p-3 sm:p-4 text-sm ${
+              className={`max-w-[92%] sm:max-w-[88%] rounded-2xl p-3 sm:p-4 text-sm shadow-sm ${
                 msg.sender === 'user'
-                  ? 'bg-gradient-to-br from-[#D86B14] to-[#B84A00] text-white rounded-tr-none'
-                  : 'bg-[#131722] border border-gray-800/90 rounded-tl-none'
+                  ? 'bg-gradient-to-br from-[#f58220] to-[#d46b14] text-white rounded-tr-none'
+                  : 'bg-[#161616] border border-[#2A2A2A] rounded-tl-none'
               }`}
             >
               {msg.sender === 'bot' && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-gray-800/70">
-                  <span className="text-[10px] font-semibold uppercase text-[#FF8533]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-[#2A2A2A]/70">
+                  <span className="text-[10px] font-semibold uppercase text-[#f58220]">
                     {msg.badge || 'Análise'}
                   </span>
                   <div className="flex items-center gap-2 sm:gap-3">
                     {msg.sql && (
                       <button
                         onClick={() => setVisibleSqlId(visibleSqlId === msg.id ? null : msg.id)}
-                        className="flex items-center gap-1 text-[11px] text-gray-500 hover:text-[#FF8533] min-h-[32px] px-1"
+                        className="flex items-center gap-1 text-[11px] text-[#8c9ba5] hover:text-[#f58220] min-h-[32px] px-1 transition-colors"
                       >
                         <Code2 className="w-3.5 h-3.5" />
                         <span className="hidden xs:inline">{visibleSqlId === msg.id ? 'Ocultar SQL' : 'Ver SQL'}</span>
@@ -1189,7 +1191,7 @@ INSTRUÇÕES:
                     )}
                     <button
                       onClick={() => handleCopy(msg.id, msg.text)}
-                      className="flex items-center gap-1 text-[11px] text-gray-500 hover:text-gray-300 min-h-[32px] px-1"
+                      className="flex items-center gap-1 text-[11px] text-[#8c9ba5] hover:text-gray-300 min-h-[32px] px-1 transition-colors"
                     >
                       {copiedId === msg.id ? (
                         <>
@@ -1207,7 +1209,7 @@ INSTRUÇÕES:
                 </div>
               )}
               {msg.sender === 'bot' && msg.sql && visibleSqlId === msg.id && (
-                <div className="mb-3 p-2.5 rounded-lg bg-[#090B0E] border border-gray-800 font-mono text-[11px] text-emerald-400 overflow-x-auto">
+                <div className="mb-3 p-2.5 rounded-lg bg-[#0c0c0c] border border-[#2A2A2A] font-mono text-[11px] text-emerald-400 overflow-x-auto">
                   {msg.sql}
                 </div>
               )}
@@ -1218,7 +1220,7 @@ INSTRUÇÕES:
               )}
               <span
                 className={`block mt-2 text-[10px] ${
-                  msg.sender === 'user' ? 'text-orange-100/80 text-right' : 'text-gray-500 text-right'
+                  msg.sender === 'user' ? 'text-orange-100/80 text-right' : 'text-[#8c9ba5] text-right'
                 }`}
               >
                 {msg.timestamp}
@@ -1229,12 +1231,12 @@ INSTRUÇÕES:
 
         {isLoading && (
           <div className="flex items-start gap-2.5 sm:gap-3">
-            <div className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#CC5500]/15 border border-[#CC5500]/40 text-[#FF8533]">
-              <Bot className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-pulse" />
+            <div className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[#2a1610] border border-[#f58220]/40 text-[#f58220]">
+              <Bot className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
-            <div className="bg-[#131722] border border-gray-800 rounded-2xl rounded-tl-none p-3 sm:p-4 text-sm text-gray-300 flex items-center gap-2 sm:gap-3">
-              <RefreshCw className="w-4 h-4 animate-spin text-[#FF8533]" />
-              Consultando a Base...
+            <div className="bg-[#161616] border border-[#2A2A2A] rounded-2xl rounded-tl-none p-3 sm:p-4 text-sm text-gray-300 flex items-center gap-2 sm:gap-3">
+              <Loader2 className="w-4 h-4 animate-spin text-[#f58220]" />
+              <span>Consultando a Base...</span>
             </div>
           </div>
         )}
@@ -1243,7 +1245,7 @@ INSTRUÇÕES:
 
       {/* Input */}
       <div className="mt-3 sm:mt-4 pb-1">
-        <div className="relative flex items-center rounded-xl bg-[#12161F] border border-gray-800 focus-within:border-[#CC5500] p-1.5 sm:p-2">
+        <div className="relative flex items-center rounded-2xl bg-[#161616] border border-[#2A2A2A] focus-within:border-[#f58220] p-1.5 sm:p-2 transition-all">
           <input
             type="text"
             value={input}
@@ -1255,17 +1257,17 @@ INSTRUÇÕES:
                 ? 'Ex: valor do estoque 08,09,10/2026 | ativas | críticos | quem mais consumiu'
                 : 'Conectando à Base...'
             }
-            className="flex-1 bg-transparent px-2.5 sm:px-3 py-2.5 sm:py-2 text-sm text-white placeholder-gray-500 focus:outline-none disabled:opacity-50 min-h-[44px]"
+            className="flex-1 bg-transparent px-2.5 sm:px-3 py-2.5 sm:py-2 text-sm text-white placeholder-[#8c9ba5] focus:outline-none disabled:opacity-50 min-h-[44px]"
           />
           <button
             onClick={() => handleSend()}
             disabled={!input.trim() || isLoading || !isReady}
-            className="p-3 rounded-lg bg-[#D86B14] text-white hover:bg-[#b85609] disabled:opacity-40 min-w-[44px] min-h-[44px] flex items-center justify-center active:scale-95"
+            className="p-3 rounded-xl bg-[#f58220] text-white hover:bg-[#d46b14] disabled:opacity-40 min-w-[44px] min-h-[44px] flex items-center justify-center active:scale-95 transition-all shadow-sm"
           >
             <Send className="w-4 h-4" />
           </button>
         </div>
-        <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-[11px] text-center text-gray-500 px-2">
+        <p className="mt-1.5 sm:mt-2 text-[10px] sm:text-[11px] text-center text-[#8c9ba5] px-2">
           Sem termo especial = base completa do período • Filtros só sob demanda • Âmbar Energia
         </p>
       </div>
