@@ -4,22 +4,53 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Send,
-  Bot,
   User,
-  Sparkles,
   Trash2,
-  RefreshCw,
-  HelpCircle,
-  ArrowRight,
-  CheckCircle2,
-  Database,
   Copy,
   Check,
-  Calendar,
-  Code2,
-  Loader2
+  Code2
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+
+// Ícone de estrela da IA (com animação opcional)
+function StarIcon({ animated = false, size = 16 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      className={animated ? 'animate-star' : ''}
+    >
+      <style>{`
+        @keyframes starPulse {
+          0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+          25% { transform: scale(1.15) rotate(8deg); opacity: 0.9; }
+          50% { transform: scale(0.95) rotate(-5deg); opacity: 1; }
+          75% { transform: scale(1.1) rotate(5deg); opacity: 0.95; }
+        }
+        .animate-star {
+          animation: starPulse 1.4s ease-in-out infinite;
+          transform-origin: center;
+        }
+      `}</style>
+      <path
+        d="M12 2L13.5 8.5L20 10L13.5 11.5L12 18L10.5 11.5L4 10L10.5 8.5L12 2Z"
+        fill="#f58220"
+      />
+      <path
+        d="M19 4L19.7 6.3L22 7L19.7 7.7L19 10L18.3 7.7L16 7L18.3 6.3L19 4Z"
+        fill="#f58220"
+        opacity="0.8"
+      />
+      <path
+        d="M5 15L5.5 16.5L7 17L5.5 17.5L5 19L4.5 17.5L3 17L4.5 16.5L5 15Z"
+        fill="#f58220"
+        opacity="0.6"
+      />
+    </svg>
+  );
+}
 
 const SUGGESTIONS = [
   'Qual o valor do estoque nos meses 08, 09 e 10 de 2026?',
@@ -1086,8 +1117,8 @@ INSTRUÇÕES:
       {/* Minimal Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-[#2A2A2A]/50">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-full bg-[#f58220]/10 flex items-center justify-center">
-            <Sparkles className="w-4 h-4 text-[#f58220]" />
+          <div className="w-8 h-8 rounded-full bg-[#2a1610] border border-[#f58220]/30 flex items-center justify-center">
+            <StarIcon size={16} />
           </div>
           <span className="font-medium text-sm text-white">Pergunte ao Estoque</span>
           {isReady && (
@@ -1107,8 +1138,8 @@ INSTRUÇÕES:
       <div className="flex-1 overflow-y-auto px-4 py-6 space-y-6 custom-scrollbar">
         {!hasUserMessages && (
           <div className="flex flex-col items-center justify-center h-full min-h-[300px] text-center px-4">
-            <div className="w-16 h-16 rounded-2xl bg-[#f58220]/10 border border-[#f58220]/20 flex items-center justify-center mb-6">
-              <Sparkles className="w-8 h-8 text-[#f58220]" />
+            <div className="w-16 h-16 rounded-2xl bg-[#2a1610] border border-[#f58220]/30 flex items-center justify-center mb-6">
+              <StarIcon size={32} />
             </div>
             <h2 className="text-2xl sm:text-3xl font-semibold text-white mb-2">
               Como posso te ajudar hoje?
@@ -1128,13 +1159,13 @@ INSTRUÇÕES:
               className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
                 msg.sender === 'user'
                   ? 'bg-[#2A2A2A]'
-                  : 'bg-[#f58220]/10'
+                  : 'bg-[#2a1610] border border-[#f58220]/30'
               }`}
             >
               {msg.sender === 'user' ? (
                 <User className="w-4 h-4 text-gray-300" />
               ) : (
-                <Bot className="w-4 h-4 text-[#f58220]" />
+                <StarIcon size={18} />
               )}
             </div>
             <div className={`max-w-[85%] sm:max-w-[75%] ${msg.sender === 'user' ? 'items-end' : ''}`}>
@@ -1193,12 +1224,11 @@ INSTRUÇÕES:
 
         {isLoading && (
           <div className="flex gap-3">
-            <div className="w-8 h-8 rounded-full bg-[#f58220]/10 flex items-center justify-center">
-              <Bot className="w-4 h-4 text-[#f58220]" />
+            <div className="w-8 h-8 rounded-full bg-[#2a1610] border border-[#f58220]/30 flex items-center justify-center">
+              <StarIcon animated size={18} />
             </div>
             <div className="flex items-center gap-2 text-sm text-[#8c9ba5] py-2">
-              <Loader2 className="w-4 h-4 animate-spin text-[#f58220]" />
-              Consultando a Base...
+              <span>Trabalhando nisso...</span>
             </div>
           </div>
         )}
