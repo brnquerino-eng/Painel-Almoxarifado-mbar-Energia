@@ -182,7 +182,7 @@ export default function ControleAcessos({ estoqueData = [], inventarioData = [],
     setLoadingPerfis(true);
     setErro(null);
     const { data, error } = await supabase
-      .from('perfis_acesso')
+      .from('perfis_acesso_com_ultimo_acesso')
       .select('*')
       .order('email', { ascending: true });
 
@@ -661,6 +661,22 @@ export default function ControleAcessos({ estoqueData = [], inventarioData = [],
 
   const getCargoInfo = (cargoId) =>
     CARGOS.find((c) => c.id === cargoId) || CARGOS[3];
+
+  const formatarDataUltimoAcesso = (dataIso) => {
+    if (!dataIso) return 'Nunca acessou';
+    try {
+      const d = new Date(dataIso);
+      return d.toLocaleString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return 'Data inválida';
+    }
+  };
 
   const formatarResumoAbrangencia = (perfil) => {
     if (perfil.cargo === 'admin' || perfil.cargo === 'gerente') {
@@ -1197,6 +1213,9 @@ export default function ControleAcessos({ estoqueData = [], inventarioData = [],
                     </div>
                     <div className="text-[11px] text-gray-400 truncate mt-1">
                       {perfil.email}
+                    </div>
+                    <div className="text-[10px] text-gray-500 mt-1 font-mono">
+                      Último acesso: {formatarDataUltimoAcesso(perfil.last_sign_in_at)}
                     </div>
                     <div className="text-[10px] text-gray-500 mt-1.5 font-mono">
                       {formatarResumoAbrangencia(perfil)}
