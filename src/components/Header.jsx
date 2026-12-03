@@ -67,15 +67,21 @@ export default function Header({
 
   return (
     <>
-      {/* Botão Hamburger - só aparece no celular */}
+      {/* Botão Hamburger / Fechar - só aparece no celular */}
       <button
-        onClick={() => setIsMobileMenuOpen(true)}
-        className="lg:hidden fixed top-4 left-4 z-40 p-2.5 rounded-xl bg-[#141414] border border-[#2A2A2A] text-gray-300 hover:text-white hover:border-[#f58220]/50 shadow-lg"
-        aria-label="Abrir menu"
+        onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+        className="lg:hidden fixed top-4 left-4 z-40 p-2.5 rounded-xl bg-[#141414] border border-[#2A2A2A] text-gray-300 hover:text-white hover:border-[#f58220]/50 shadow-lg transition-colors"
+        aria-label={isMobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
       >
-        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
+        {isMobileMenuOpen ? (
+          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        ) : (
+          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        )}
       </button>
 
       {/* Overlay escuro - só no celular quando menu aberto */}
