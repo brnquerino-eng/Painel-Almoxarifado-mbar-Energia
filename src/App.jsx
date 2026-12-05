@@ -128,7 +128,7 @@ function DashboardContent({ user, perfilAcesso, onLogout }) {
         onLogout={onLogout}
       />
 
-      <div className="flex-1 flex flex-col h-screen overflow-y-auto relative">
+      <div className="flex-1 flex flex-col h-screen overflow-hidden relative">
         {buscando && (
           <div className="sticky top-0 z-30 bg-[#140d06]/95 backdrop-blur-md border-b border-[#f58220]/40 px-6 py-2.5 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 text-xs text-orange-100">
@@ -151,7 +151,7 @@ function DashboardContent({ user, perfilAcesso, onLogout }) {
           </div>
         )}
 
-        <main className="flex-1 p-6 lg:p-8">
+        <main className={`flex-1 overflow-hidden ${activeTab === 'pergunte' ? 'p-0' : 'p-6 lg:p-8'}`}>
           {(errorEstoque || errorInventario) && (
             <div className="bg-[#990000]/30 border border-red-500 rounded-xl p-4 mb-6 text-sm text-red-200">
               <strong>Erro ao carregar dados:</strong>{' '}
@@ -173,7 +173,7 @@ function DashboardContent({ user, perfilAcesso, onLogout }) {
           )}
 
           {activeTab === 'acessos' && isAdmin ? (
-            <div className="animate-fade-in">
+            <div className="animate-fade-in h-full">
               <ControleAcessos
                 estoqueData={estoqueData}
                 inventarioData={inventarioData}
@@ -197,11 +197,13 @@ function DashboardContent({ user, perfilAcesso, onLogout }) {
               </div>
             </div>
           ) : (
-            <div className="animate-fade-in">
+            <div className={`h-full ${activeTab === 'pergunte' ? '' : 'animate-fade-in'}`}>
               {activeTab === 'geral' && <VisaoGeral data={estoqueData} />}
               {activeTab === 'inventarios' && <PainelInventarios data={inventarioData} />}
               {activeTab === 'pergunte' && (
-                <PergunteAoEstoque data={estoqueData} loading={loadingEstoque} />
+                <div className="h-full relative">
+                  <PergunteAoEstoque data={estoqueData} loading={loadingEstoque} />
+                </div>
               )}
               {activeTab === 'resumo' && <ResumoEstoque data={estoqueData} />}
             </div>
@@ -218,7 +220,6 @@ export default function App() {
   const [verificandoSessao, setVerificandoSessao] = useState(true)
   const [isRecoveryMode, setIsRecoveryMode] = useState(false)
 
-  // Guarda o ID do usuário atual para ignorar renovações silenciosas de token ao trocar de aba
   const activeUserIdRef = useRef(null)
 
   const carregarPerfilUsuario = async (currentSession, silencioso = false) => {
@@ -273,8 +274,6 @@ export default function App() {
       const mesmoUsuarioJaLogado =
         novoUserId && activeUserIdRef.current === novoUserId
 
-      // Se é o mesmo usuário (ex.: voltou para a aba e o Supabase renovou o token),
-      // NÃO desmonta o painel nem recarrega os dados!
       if (mesmoUsuarioJaLogado) {
         return
       }

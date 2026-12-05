@@ -1,7 +1,7 @@
 // src/components/PergunteAoEstoque.jsx
 // Chat moderno estilo DeepSeek + tema VisaoGeral — Âmbar Energia
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useId } from 'react';
 import {
   Send,
   User,
@@ -12,43 +12,252 @@ import {
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
-// Ícone de estrela da IA (com animação opcional)
-function StarIcon({ animated = false, size = 16 }) {
+// Ícone Scanner 3D animado (adaptado ao tema Âmbar)
+function Scanner3DIcon({
+  isProcessing = false,
+  size = 32,
+  speed = 1,
+  className = '',
+}) {
+  const rawId = useId();
+  const uid = rawId.replace(/:/g, '');
+  const cycleDuration = `${(6.4 / speed).toFixed(2)}s`;
+
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      className={animated ? 'animate-star' : ''}
-    >
+    <>
       <style>{`
-        @keyframes starPulse {
-          0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
-          25% { transform: scale(1.15) rotate(8deg); opacity: 0.9; }
-          50% { transform: scale(0.95) rotate(-5deg); opacity: 1; }
-          75% { transform: scale(1.1) rotate(5deg); opacity: 0.95; }
+        @keyframes ambarOmni8Scan {
+          0% { transform: translate(0px, -24px) rotate(0deg) scaleX(1); opacity: 0; }
+          2% { opacity: 1; }
+          6.25% { transform: translate(0px, 0px) rotate(0deg) scaleX(1); opacity: 1; }
+          10.5% { opacity: 1; }
+          12.5% { transform: translate(0px, 24px) rotate(0deg) scaleX(1); opacity: 0; }
+          12.51% { transform: translate(-24px, 0px) rotate(90deg) scaleX(1); opacity: 0; }
+          14.5% { opacity: 1; }
+          18.75% { transform: translate(0px, 0px) rotate(90deg) scaleX(1); opacity: 1; }
+          23% { opacity: 1; }
+          25% { transform: translate(24px, 0px) rotate(90deg) scaleX(1); opacity: 0; }
+          25.01% { transform: translate(0px, 24px) rotate(0deg) scaleX(1); opacity: 0; }
+          27% { opacity: 1; }
+          31.25% { transform: translate(0px, 0px) rotate(0deg) scaleX(1); opacity: 1; }
+          35.5% { opacity: 1; }
+          37.5% { transform: translate(0px, -24px) rotate(0deg) scaleX(1); opacity: 0; }
+          37.51% { transform: translate(24px, 0px) rotate(90deg) scaleX(1); opacity: 0; }
+          39.5% { opacity: 1; }
+          43.75% { transform: translate(0px, 0px) rotate(90deg) scaleX(1); opacity: 1; }
+          48% { opacity: 1; }
+          50% { transform: translate(-24px, 0px) rotate(90deg) scaleX(1); opacity: 0; }
+          50.01% { transform: translate(-21px, -21px) rotate(-45deg) scaleX(0.2); opacity: 0; }
+          51.8% { opacity: 1; }
+          53.125% { transform: translate(-10.5px, -10.5px) rotate(-45deg) scaleX(0.66); opacity: 1; }
+          56.25% { transform: translate(0px, 0px) rotate(-45deg) scaleX(1); opacity: 1; }
+          59.375% { transform: translate(10.5px, 10.5px) rotate(-45deg) scaleX(0.66); opacity: 1; }
+          60.7% { opacity: 1; }
+          62.5% { transform: translate(21px, 21px) rotate(-45deg) scaleX(0.2); opacity: 0; }
+          62.51% { transform: translate(21px, -21px) rotate(45deg) scaleX(0.2); opacity: 0; }
+          64.3% { opacity: 1; }
+          65.625% { transform: translate(10.5px, -10.5px) rotate(45deg) scaleX(0.66); opacity: 1; }
+          68.75% { transform: translate(0px, 0px) rotate(45deg) scaleX(1); opacity: 1; }
+          71.875% { transform: translate(-10.5px, 10.5px) rotate(45deg) scaleX(0.66); opacity: 1; }
+          73.2% { opacity: 1; }
+          75% { transform: translate(-21px, 21px) rotate(45deg) scaleX(0.2); opacity: 0; }
+          75.01% { transform: translate(21px, 21px) rotate(-45deg) scaleX(0.2); opacity: 0; }
+          76.8% { opacity: 1; }
+          78.125% { transform: translate(10.5px, 10.5px) rotate(-45deg) scaleX(0.66); opacity: 1; }
+          81.25% { transform: translate(0px, 0px) rotate(-45deg) scaleX(1); opacity: 1; }
+          84.375% { transform: translate(-10.5px, -10.5px) rotate(-45deg) scaleX(0.66); opacity: 1; }
+          85.7% { opacity: 1; }
+          87.5% { transform: translate(-21px, -21px) rotate(-45deg) scaleX(0.2); opacity: 0; }
+          87.51% { transform: translate(-21px, 21px) rotate(45deg) scaleX(0.2); opacity: 0; }
+          89.3% { opacity: 1; }
+          90.625% { transform: translate(-10.5px, 10.5px) rotate(45deg) scaleX(0.66); opacity: 1; }
+          93.75% { transform: translate(0px, 0px) rotate(45deg) scaleX(1); opacity: 1; }
+          96.875% { transform: translate(10.5px, -10.5px) rotate(45deg) scaleX(0.66); opacity: 1; }
+          98.2% { opacity: 1; }
+          100% { transform: translate(21px, -21px) rotate(45deg) scaleX(0.2); opacity: 0; }
         }
-        .animate-star {
-          animation: starPulse 1.4s ease-in-out infinite;
-          transform-origin: center;
+        @keyframes ambarOmni8StarPulse {
+          0%, 12.5%, 25%, 37.5%, 50%, 62.5%, 75%, 87.5%, 100% {
+            transform: scale(1);
+            filter: drop-shadow(0 0 3px rgba(245, 130, 32, 0.45));
+          }
+          6.25%, 18.75%, 31.25%, 43.75%, 56.25%, 68.75%, 81.25%, 93.75% {
+            transform: scale(1.19);
+            filter: drop-shadow(0 0 9px rgba(255, 178, 88, 0.95));
+          }
+        }
+        @keyframes ambarOmni8Brackets {
+          0%, 100% { opacity: 0.88; }
+          50% { opacity: 1; }
+        }
+        .ambar-3d-scanner-wrap {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          background: transparent;
+          border: none;
+          padding: 0;
+          flex-shrink: 0;
+          user-select: none;
+        }
+        .ambar-3d-laser-beam {
+          animation: ambarOmni8Scan var(--scan-duration, 6.4s) linear infinite;
+          will-change: transform, opacity;
+        }
+        .ambar-3d-star {
+          transform-origin: 40px 40px;
+          transition: transform 0.3s ease, filter 0.3s ease;
+        }
+        .ambar-3d-star--active {
+          animation: ambarOmni8StarPulse var(--scan-duration, 6.4s) ease-in-out infinite;
+        }
+        .ambar-3d-brackets--active {
+          animation: ambarOmni8Brackets 2.2s ease-in-out infinite;
         }
       `}</style>
-      <path
-        d="M12 2L13.5 8.5L20 10L13.5 11.5L12 18L10.5 11.5L4 10L10.5 8.5L12 2Z"
-        fill="#f58220"
-      />
-      <path
-        d="M19 4L19.7 6.3L22 7L19.7 7.7L19 10L18.3 7.7L16 7L18.3 6.3L19 4Z"
-        fill="#f58220"
-        opacity="0.8"
-      />
-      <path
-        d="M5 15L5.5 16.5L7 17L5.5 17.5L5 19L4.5 17.5L3 17L4.5 16.5L5 15Z"
-        fill="#f58220"
-        opacity="0.6"
-      />
-    </svg>
+      <div
+        className={`ambar-3d-scanner-wrap ${className}`}
+        style={{
+          width: size,
+          height: size,
+          '--scan-duration': cycleDuration,
+        }}
+        role="img"
+        aria-label="Pergunte ao Estoque IA"
+      >
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 80 80"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          style={{ overflow: 'visible' }}
+        >
+          <defs>
+            <linearGradient id={`metalBody_${uid}`} x1="12" y1="12" x2="68" y2="68" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FF9E44" />
+              <stop offset="48%" stopColor="#f58220" />
+              <stop offset="100%" stopColor="#8E3A04" />
+            </linearGradient>
+            <linearGradient id={`glassSheen_${uid}`} x1="16" y1="14" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFE1BF" stopOpacity="0.62" />
+              <stop offset="42%" stopColor="#FF9B42" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="#f58220" stopOpacity="0" />
+            </linearGradient>
+            <radialGradient id={`starCore_${uid}`} cx="50%" cy="50%" r="55%">
+              <stop offset="0%" stopColor="#FFF5DC" />
+              <stop offset="45%" stopColor="#FFA447" />
+              <stop offset="100%" stopColor="#f58220" />
+            </radialGradient>
+            <linearGradient id={`laserHalo_${uid}`} x1="0" y1="-4.5" x2="0" y2="4.5" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#f58220" stopOpacity="0" />
+              <stop offset="50%" stopColor="#FF9336" stopOpacity="0.85" />
+              <stop offset="100%" stopColor="#f58220" stopOpacity="0" />
+            </linearGradient>
+            <filter id={`drop3d_${uid}`} x="-20%" y="-20%" width="140%" height="145%">
+              <feDropShadow dx="1.4" dy="2.4" stdDeviation="1.8" floodColor="#000000" floodOpacity="0.72" />
+            </filter>
+            <clipPath id={`scanClip_${uid}`}>
+              <rect x="13" y="13" width="54" height="54" rx="6" />
+            </clipPath>
+          </defs>
+          <g filter={`url(#drop3d_${uid})`}>
+            <g className={isProcessing ? 'ambar-3d-brackets--active' : ''}>
+              <g transform="translate(1.4, 2)" stroke="#461C03" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 24V15C12 13.3431 13.3431 12 15 12H24" />
+                <path d="M56 12H65C66.6569 12 68 13.3431 68 15V24" />
+                <path d="M12 56V65C12 66.6569 13.3431 68 15 68H24" />
+                <path d="M56 68H65C66.6569 68 68 66.6569 68 65V56" />
+              </g>
+              <g stroke={`url(#metalBody_${uid})`} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 24V15C12 13.3431 13.3431 12 15 12H24" />
+                <path d="M56 12H65C66.6569 12 68 13.3431 68 15V24" />
+                <path d="M12 56V65C12 66.6569 13.3431 68 15 68H24" />
+                <path d="M56 68H65C66.6569 68 68 66.6569 68 65V56" />
+              </g>
+              <g stroke={`url(#glassSheen_${uid})`} strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12.4 23V15C12.4 13.56 13.56 12.4 15 12.4H23" />
+                <path d="M57 12.4H65C66.44 12.4 67.6 13.56 67.6 15V23" />
+                <path d="M12.4 57V65C12.4 66.44 13.56 67.6 15 67.6H23" />
+                <path d="M57 67.6H65C66.44 67.6 67.6 66.44 67.6 65V57" />
+              </g>
+            </g>
+            <g>
+              <g transform="translate(1.2, 1.7)" fill="#461C03">
+                <rect x="19" y="21" width="2.2" height="38" rx="1.1" />
+                <rect x="23" y="21" width="3.4" height="37" rx="1.2" />
+                <rect x="28.2" y="21" width="1.9" height="38" rx="0.95" />
+                <rect x="31.8" y="21" width="2.3" height="14.5" rx="1.1" />
+                <rect x="31.8" y="44.5" width="2.3" height="13.5" rx="1.1" />
+                <rect x="35.8" y="20" width="1.8" height="10.5" rx="0.9" />
+                <rect x="35.8" y="49.5" width="1.8" height="10.5" rx="0.9" />
+                <rect x="39.1" y="19" width="1.8" height="7" rx="0.9" />
+                <rect x="39.1" y="54" width="1.8" height="7" rx="0.9" />
+                <rect x="42.4" y="20" width="1.8" height="10.5" rx="0.9" />
+                <rect x="42.4" y="49.5" width="1.8" height="10.5" rx="0.9" />
+                <rect x="45.9" y="21" width="2.3" height="14.5" rx="1.1" />
+                <rect x="45.9" y="44.5" width="2.3" height="13.5" rx="1.1" />
+                <rect x="49.9" y="21" width="1.9" height="38" rx="0.95" />
+                <rect x="53.6" y="21" width="3.4" height="37" rx="1.2" />
+                <rect x="58.8" y="21" width="2.2" height="38" rx="1.1" />
+              </g>
+              <g fill={`url(#metalBody_${uid})`}>
+                <rect x="19" y="21" width="2.2" height="38" rx="1.1" />
+                <rect x="23" y="21" width="3.4" height="37" rx="1.2" />
+                <rect x="28.2" y="21" width="1.9" height="38" rx="0.95" />
+                <rect x="31.8" y="21" width="2.3" height="14.5" rx="1.1" />
+                <rect x="31.8" y="44.5" width="2.3" height="13.5" rx="1.1" />
+                <rect x="35.8" y="20" width="1.8" height="10.5" rx="0.9" />
+                <rect x="35.8" y="49.5" width="1.8" height="10.5" rx="0.9" />
+                <rect x="39.1" y="19" width="1.8" height="7" rx="0.9" />
+                <rect x="39.1" y="54" width="1.8" height="7" rx="0.9" />
+                <rect x="42.4" y="20" width="1.8" height="10.5" rx="0.9" />
+                <rect x="42.4" y="49.5" width="1.8" height="10.5" rx="0.9" />
+                <rect x="45.9" y="21" width="2.3" height="14.5" rx="1.1" />
+                <rect x="45.9" y="44.5" width="2.3" height="13.5" rx="1.1" />
+                <rect x="49.9" y="21" width="1.9" height="38" rx="0.95" />
+                <rect x="53.6" y="21" width="3.4" height="37" rx="1.2" />
+                <rect x="58.8" y="21" width="2.2" height="38" rx="1.1" />
+              </g>
+              <g fill={`url(#glassSheen_${uid})`}>
+                <rect x="19" y="21" width="2.2" height="18" rx="1.1" />
+                <rect x="23" y="21" width="3.4" height="17" rx="1.2" />
+                <rect x="28.2" y="21" width="1.9" height="16" rx="0.95" />
+                <rect x="31.8" y="21" width="2.3" height="12" rx="1.1" />
+                <rect x="45.9" y="21" width="2.3" height="12" rx="1.1" />
+                <rect x="49.9" y="21" width="1.9" height="16" rx="0.95" />
+                <rect x="53.6" y="21" width="3.4" height="17" rx="1.2" />
+                <rect x="58.8" y="21" width="2.2" height="18" rx="1.1" />
+              </g>
+            </g>
+            <g className={`ambar-3d-star ${isProcessing ? 'ambar-3d-star--active' : ''}`}>
+              <path
+                transform="translate(1.1, 1.6)"
+                d="M40 28.5C40 35.8 44.2 40 51.5 40C44.2 40 40 44.2 40 51.5C40 44.2 35.8 40 28.5 40C35.8 40 40 35.8 40 28.5Z"
+                fill="#4A1D03"
+              />
+              <path
+                d="M40 28.5C40 35.8 44.2 40 51.5 40C44.2 40 40 44.2 40 51.5C40 44.2 35.8 40 28.5 40C35.8 40 40 35.8 40 28.5Z"
+                fill={`url(#starCore_${uid})`}
+                stroke="#FFD39B"
+                strokeWidth="0.9"
+                strokeLinejoin="round"
+              />
+            </g>
+          </g>
+          {isProcessing && (
+            <g clipPath={`url(#scanClip_${uid})`}>
+              <g transform="translate(40, 40)">
+                <g className="ambar-3d-laser-beam">
+                  <rect x="-27" y="-4.5" width="54" height="9" fill={`url(#laserHalo_${uid})`} />
+                  <line x1="-27" y1="0" x2="27" y2="0" stroke="#FFD59E" strokeWidth="1.8" strokeLinecap="round" />
+                </g>
+              </g>
+            </g>
+          )}
+        </svg>
+      </div>
+    </>
   );
 }
 
@@ -1113,12 +1322,26 @@ INSTRUÇÕES:
   const periodoAtual = getPeriodoMaisRecente();
 
   return (
-    <div className="flex flex-col h-[100dvh] sm:h-[calc(100vh-4rem)] w-full max-w-4xl mx-auto bg-[#0a0a0a] text-white">
+    <div className="flex flex-col h-full w-full bg-[#0a0a0a] text-white">
       {/* Minimal Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-[#2A2A2A]/50">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-[#2A2A2A]/50 shrink-0">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-full bg-[#2a1610] border border-[#f58220]/30 flex items-center justify-center">
-            <StarIcon size={16} />
+          <div className="animate-float-header" style={{ perspective: '400px' }}>
+            <style>{`
+              @keyframes floatHeader {
+                0%, 100% { 
+                  transform: translateY(0px) rotateY(-15deg) rotateX(6deg) rotateZ(-5deg); 
+                }
+                50% { 
+                  transform: translateY(-4px) rotateY(-10deg) rotateX(4deg) rotateZ(-3deg); 
+                }
+              }
+              .animate-float-header {
+                animation: floatHeader 3.5s ease-in-out infinite;
+                transform-style: preserve-3d;
+              }
+            `}</style>
+            <Scanner3DIcon size={32} isProcessing={false} />
           </div>
           <span className="font-medium text-sm text-white">Pergunte ao Estoque</span>
           {isReady && (
@@ -1135,11 +1358,25 @@ INSTRUÇÕES:
       </div>
 
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto px-4 py-6 space-y-6 custom-scrollbar">
+      <div className="flex-1 overflow-y-auto px-4 py-6 space-y-6 custom-scrollbar min-h-0 flex flex-col">
         {!hasUserMessages && (
-          <div className="flex flex-col items-center justify-center h-full min-h-[300px] text-center px-4">
-            <div className="w-16 h-16 rounded-2xl bg-[#2a1610] border border-[#f58220]/30 flex items-center justify-center mb-6">
-              <StarIcon size={32} />
+          <div className="flex flex-col items-center justify-center flex-1 text-center px-4 py-8">
+            <div className="mb-8 animate-float" style={{ perspective: '800px' }}>
+              <style>{`
+                @keyframes floatIcon {
+                  0%, 100% { 
+                    transform: translateY(0px) rotateY(-18deg) rotateX(8deg) rotateZ(-6deg); 
+                  }
+                  50% { 
+                    transform: translateY(-14px) rotateY(-12deg) rotateX(6deg) rotateZ(-4deg); 
+                  }
+                }
+                .animate-float {
+                  animation: floatIcon 3.8s ease-in-out infinite;
+                  transform-style: preserve-3d;
+                }
+              `}</style>
+              <Scanner3DIcon size={150} isProcessing={false} />
             </div>
             <h2 className="text-2xl sm:text-3xl font-semibold text-white mb-2">
               Como posso te ajudar hoje?
@@ -1156,16 +1393,16 @@ INSTRUÇÕES:
             className={`flex gap-3 ${msg.sender === 'user' ? 'flex-row-reverse' : ''}`}
           >
             <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+              className={`flex items-center justify-center shrink-0 ${
                 msg.sender === 'user'
-                  ? 'bg-[#2A2A2A]'
-                  : 'bg-[#2a1610] border border-[#f58220]/30'
+                  ? 'w-9 h-9 rounded-full bg-[#2A2A2A]'
+                  : ''
               }`}
             >
               {msg.sender === 'user' ? (
                 <User className="w-4 h-4 text-gray-300" />
               ) : (
-                <StarIcon size={18} />
+                <Scanner3DIcon size={36} isProcessing={false} />
               )}
             </div>
             <div className={`max-w-[85%] sm:max-w-[75%] ${msg.sender === 'user' ? 'items-end' : ''}`}>
@@ -1224,8 +1461,8 @@ INSTRUÇÕES:
 
         {isLoading && (
           <div className="flex gap-3">
-            <div className="w-8 h-8 rounded-full bg-[#2a1610] border border-[#f58220]/30 flex items-center justify-center">
-              <StarIcon animated size={18} />
+            <div className="flex items-center justify-center">
+              <Scanner3DIcon size={36} isProcessing={true} />
             </div>
             <div className="flex items-center gap-2 text-sm text-[#8c9ba5] py-2">
               <span>Trabalhando nisso...</span>
@@ -1238,7 +1475,7 @@ INSTRUÇÕES:
       {/* Suggestions (only when no user messages) */}
       {showSuggestions && !hasUserMessages && (
         <div className="px-4 pb-2">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-2xl mx-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-3xl mx-auto">
             {SUGGESTIONS.map((s, i) => (
               <button
                 key={i}
@@ -1254,8 +1491,8 @@ INSTRUÇÕES:
       )}
 
       {/* Input */}
-      <div className="p-4 border-t border-[#2A2A2A]/50">
-        <div className="max-w-2xl mx-auto">
+      <div className="p-4 border-t border-[#2A2A2A]/50 shrink-0">
+        <div className="w-full max-w-3xl mx-auto">
           <div className="relative flex items-end rounded-2xl bg-[#161616] border border-[#2A2A2A] focus-within:border-[#f58220]/50 transition-colors">
             <textarea
               value={input}
