@@ -81,7 +81,7 @@ function DashboardContent({ user, perfilAcesso, onLogout }) {
 
   if (loading && buscando && estoqueData.length === 0) {
     return (
-      <div className="flex h-screen w-full bg-[#080808] overflow-hidden text-white font-sans">
+      <div className="flex h-screen supports-[height:100dvh]:h-[100dvh] w-full bg-[#080808] overflow-hidden text-white font-sans">
         <Header
           ultimaAtualizacao={ultimaAtualizacao}
           onAtualizar={handleAtualizarDados}
@@ -93,7 +93,7 @@ function DashboardContent({ user, perfilAcesso, onLogout }) {
           isAdmin={isAdmin}
           onLogout={onLogout}
         />
-        <div className="flex-1 flex flex-col relative">
+        <div className="flex-1 flex flex-col min-w-0 min-h-0 relative">
           <LoadingScreen
             progress={progress}
             label={
@@ -114,8 +114,10 @@ function DashboardContent({ user, perfilAcesso, onLogout }) {
     return `Regiões: ${regs.join(', ')} (${unis.length} unidade(s) ativa(s))`
   }
 
+  const isChatTab = activeTab === 'pergunte'
+
   return (
-    <div className="flex h-screen w-full bg-[#080808] overflow-hidden text-white font-sans">
+    <div className="flex h-screen supports-[height:100dvh]:h-[100dvh] w-full bg-[#080808] overflow-hidden text-white font-sans">
       <Header
         ultimaAtualizacao={ultimaAtualizacao}
         onAtualizar={handleAtualizarDados}
@@ -128,9 +130,9 @@ function DashboardContent({ user, perfilAcesso, onLogout }) {
         onLogout={onLogout}
       />
 
-      <div className="flex-1 flex flex-col h-screen overflow-hidden relative">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden relative">
         {buscando && (
-          <div className="sticky top-0 z-30 bg-[#140d06]/95 backdrop-blur-md border-b border-[#f58220]/40 px-6 py-2.5 flex items-center justify-between gap-4">
+          <div className="shrink-0 sticky top-0 z-30 bg-[#140d06]/95 backdrop-blur-md border-b border-[#f58220]/40 px-6 py-2.5 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 text-xs text-orange-100">
               <div className="w-4 h-4 border-2 border-[#f58220] border-t-transparent rounded-full animate-spin shrink-0" />
               <span>
@@ -151,16 +153,30 @@ function DashboardContent({ user, perfilAcesso, onLogout }) {
           </div>
         )}
 
-        <main className={`flex-1 overflow-hidden ${activeTab === 'pergunte' ? 'p-0' : 'p-6 lg:p-8'}`}>
+        <main
+          className={`flex-1 flex flex-col min-h-0 ${
+            isChatTab
+              ? 'overflow-hidden p-0'
+              : 'overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8'
+          }`}
+        >
           {(errorEstoque || errorInventario) && (
-            <div className="bg-[#990000]/30 border border-red-500 rounded-xl p-4 mb-6 text-sm text-red-200">
+            <div
+              className={`shrink-0 bg-[#990000]/30 border border-red-500 rounded-xl p-4 text-sm text-red-200 ${
+                isChatTab ? 'm-4 mb-0' : 'mb-6'
+              }`}
+            >
               <strong>Erro ao carregar dados:</strong>{' '}
               {errorEstoque || errorInventario}
             </div>
           )}
 
           {!isAdmin && cargoAtual !== 'gerente' && (
-            <div className="mb-5 px-4 py-2.5 rounded-xl bg-[#121212] border border-[#262626] flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400">
+            <div
+              className={`shrink-0 px-4 py-2.5 rounded-xl bg-[#121212] border border-[#262626] flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400 ${
+                isChatTab ? 'mx-4 mt-4 mb-2' : 'mb-5'
+              }`}
+            >
               <span>
                 Leitura do disco filtrada para <strong className="text-white uppercase">{cargoAtual}</strong>:
               </span>
@@ -173,7 +189,7 @@ function DashboardContent({ user, perfilAcesso, onLogout }) {
           )}
 
           {activeTab === 'acessos' && isAdmin ? (
-            <div className="animate-fade-in h-full">
+            <div className="animate-fade-in">
               <ControleAcessos
                 estoqueData={estoqueData}
                 inventarioData={inventarioData}
@@ -181,7 +197,7 @@ function DashboardContent({ user, perfilAcesso, onLogout }) {
               />
             </div>
           ) : estoqueData.length === 0 && !loadingEstoque ? (
-            <div className="flex flex-col items-center justify-center h-[60vh] text-center px-4">
+            <div className="flex flex-col items-center justify-center flex-1 min-h-[60vh] text-center px-4">
               <div className="bg-[#111] p-8 rounded-2xl border border-[#222] max-w-md">
                 <svg className="w-12 h-12 text-[#f58220] mx-auto mb-4 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
@@ -197,11 +213,11 @@ function DashboardContent({ user, perfilAcesso, onLogout }) {
               </div>
             </div>
           ) : (
-            <div className={`h-full ${activeTab === 'pergunte' ? '' : 'animate-fade-in'}`}>
+            <div className={isChatTab ? 'flex-1 min-h-0 flex flex-col' : 'animate-fade-in'}>
               {activeTab === 'geral' && <VisaoGeral data={estoqueData} />}
               {activeTab === 'inventarios' && <PainelInventarios data={inventarioData} />}
               {activeTab === 'pergunte' && (
-                <div className="h-full relative">
+                <div className="flex-1 min-h-0 relative flex flex-col">
                   <PergunteAoEstoque data={estoqueData} loading={loadingEstoque} />
                 </div>
               )}
@@ -294,7 +310,7 @@ export default function App() {
 
   if (verificandoSessao) {
     return (
-      <div className="h-screen w-full bg-[#080808] flex flex-col items-center justify-center text-white gap-3">
+      <div className="h-screen supports-[height:100dvh]:h-[100dvh] w-full bg-[#080808] flex flex-col items-center justify-center text-white gap-3">
         <div className="w-8 h-8 border-2 border-[#f58220] border-t-transparent rounded-full animate-spin" />
         <span className="text-xs font-mono text-gray-500 uppercase tracking-widest">
           Verificando acesso...
@@ -331,7 +347,7 @@ export default function App() {
 
   if (perfilAcesso && perfilAcesso.ativo === false && !isAdmin) {
     return (
-      <div className="h-screen w-full bg-[#080808] flex flex-col items-center justify-center text-white p-6">
+      <div className="h-screen supports-[height:100dvh]:h-[100dvh] w-full bg-[#080808] flex flex-col items-center justify-center text-white p-6">
         <div className="bg-[#111] border border-red-500/40 rounded-2xl p-8 max-w-md text-center space-y-4">
           <h2 className="text-lg font-black text-red-400">Acesso Suspenso</h2>
           <p className="text-xs text-gray-400 leading-relaxed">
