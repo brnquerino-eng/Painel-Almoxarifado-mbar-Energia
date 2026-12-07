@@ -189,15 +189,23 @@ export default function ControleAcessos({ estoqueData = [], inventarioData = [],
     if (error) {
       setErro(`Erro ao carregar perfis: ${error.message}`);
     } else {
-      const lista = (data || []).map((p) => ({
-        ...p,
-        regioes_permitidas: Array.from(
-          new Set((p.regioes_permitidas || []).map((r) => (r || '').toString().trim()).filter(Boolean))
-        ),
-        unidades_permitidas: Array.from(
-          new Set((p.unidades_permitidas || []).map((u) => normUni(u)).filter(Boolean))
-        ),
-      }));
+      const ordemCargo = { admin: 1, gerente: 2, coordenador: 3, supervisor: 4 };
+      const lista = (data || [])
+        .map((p) => ({
+          ...p,
+          regioes_permitidas: Array.from(
+            new Set((p.regioes_permitidas || []).map((r) => (r || '').toString().trim()).filter(Boolean))
+          ),
+          unidades_permitidas: Array.from(
+            new Set((p.unidades_permitidas || []).map((u) => normUni(u)).filter(Boolean))
+          ),
+        }))
+        .sort((a, b) => {
+          const ordemA = ordemCargo[a.cargo] || 99;
+          const ordemB = ordemCargo[b.cargo] || 99;
+          if (ordemA !== ordemB) return ordemA - ordemB;
+          return (a.nome || a.email || '').localeCompare(b.nome || b.email || '', 'pt-BR');
+        });
       setPerfis(lista);
       if (selecionarIdOpcional) {
         setUsuarioSelecionadoId(selecionarIdOpcional);
@@ -680,14 +688,15 @@ export default function ControleAcessos({ estoqueData = [], inventarioData = [],
 
   const formatarResumoAbrangencia = (perfil) => {
     if (perfil.cargo === 'admin' || perfil.cargo === 'gerente') {
-      return 'Abrangência: Todas as unidades';
+      return 'Região: Todas · Unidades: Todas';
     }
     if (perfil.cargo === 'coordenador') {
       const qtdReg = (perfil.regioes_permitidas || []).length;
       const qtdUni = (perfil.unidades_permitidas || []).length;
-      return `Regiões: ${qtdReg} · Unidades ativas: ${qtdUni}`;
+      return `Regiões: ${qtdReg} · Unidades: ${qtdUni}`;
     }
-    return `Unidades: ${(perfil.unidades_permitidas || []).length} selecionada(s)`;
+    const qtdUni = (perfil.unidades_permitidas || []).length;
+    return `Região: — · Unidades: ${qtdUni} selecionada(s)`;
   };
 
   return (
@@ -1156,7 +1165,7 @@ export default function ControleAcessos({ estoqueData = [], inventarioData = [],
             className="w-full px-3.5 py-2.5 rounded-xl bg-[#0a0a0a] border border-[#262626] text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#f58220]"
           />
 
-          <div className="flex flex-col gap-2 max-h-[540px] overflow-y-auto pr-1 custom-scrollbar">
+          <div className="flex flex-col gap-2 max-h-[720px] overflow-y-auto pr-1 custom-scrollbar">
             {loadingPerfis ? (
               <div className="text-center py-10 text-xs text-gray-500">
                 Carregando usuários...
@@ -1217,7 +1226,7 @@ export default function ControleAcessos({ estoqueData = [], inventarioData = [],
                     <div className="text-[10px] text-gray-500 mt-1 font-mono">
                       Último acesso: {formatarDataUltimoAcesso(perfil.last_sign_in_at)}
                     </div>
-                    <div className="text-[10px] text-gray-500 mt-1.5 font-mono">
+                    <div className="text-[10px] text-gray-400 mt-1 font-mono">
                       {formatarResumoAbrangencia(perfil)}
                     </div>
                   </button>
