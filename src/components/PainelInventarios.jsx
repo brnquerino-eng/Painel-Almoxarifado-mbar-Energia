@@ -3039,6 +3039,28 @@ function AgendamentoInventarios() {
     }
   }
 
+  async function excluirAgendamento(id) {
+    const item = agendamentos.find(a => a.id === id)
+    if (!item || !podeEditar(item.empresa)) {
+      alert('Você não tem permissão para excluir este agendamento.')
+      return
+    }
+    if (!confirm(`Excluir o agendamento de "${item.empresa}"?`)) return
+
+    const { error } = await supabase
+      .from('agendamentos_inventario')
+      .delete()
+      .eq('id', id)
+
+    if (error) {
+      alert('Erro ao excluir: ' + error.message)
+      return
+    }
+
+    setAgendamentos(prev => prev.filter(a => a.id !== id))
+    setDrawerItem(null)
+  }
+
   return (
     <div className="space-y-6">
       {/* Cabeçalho */}
@@ -3243,37 +3265,49 @@ function AgendamentoInventarios() {
         document.body
       )}
 
-      {/* Drawer de edição (via Portal) */}
+      {/* Modal de Edição (via Portal) */}
       {drawerItem && createPortal(
-        <div className="fixed inset-0 z-[99999] bg-black/70" onClick={() => setDrawerItem(null)}>
-          <aside className="fixed right-0 top-0 bottom-0 w-full max-w-md bg-[#111114] border-l border-[#1F1F23] p-5 overflow-y-auto shadow-2xl" onClick={e => e.stopPropagation()}>
-            <div className="flex justify-between items-start mb-4">
+        <div className="fixed inset-0 z-[99999] bg-black/70 flex items-center justify-center p-4" onClick={() => setDrawerItem(null)}>
+          <form
+            onClick={e => e.stopPropagation()}
+            onSubmit={e => {
+              e.preventDefault()
+              const fd = new FormData(e.target)
+              atualizarItem(drawerItem.id, Object.fromEntries(fd))
+            }}
+            className="bg-[#111114] border border-[#1F1F23] rounded-2xl p-5 w-full max-w-md space-y-3 shadow-2xl"
+          >
+            <div className="flex justify-between items-start">
               <div>
-                <div className="text-[10px] font-mono text-[#FF6B00]">{drawerItem.codigo}</div>
+                <div className="text-[10px] font-mono text-[#FF6B00]">Editar Agendamento</div>
                 <h3 className="text-base font-bold text-white">{drawerItem.empresa}</h3>
               </div>
-              <button onClick={() => setDrawerItem(null)} className="text-zinc-400">✕</button>
+              <button type="button" onClick={() => setDrawerItem(null)} className="text-zinc-400">✕</button>
             </div>
-            <form
-              onSubmit={e => {
-                e.preventDefault()
-                const fd = new FormData(e.target)
-                atualizarItem(drawerItem.id, Object.fromEntries(fd))
-              }}
-              className="space-y-3"
-            >
-              <div className="grid grid-cols-2 gap-2">
-                <input type="date" name="inicio" defaultValue={drawerItem.inicio} className="px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
-                <input type="date" name="fim" defaultValue={drawerItem.fim} className="px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
-              </div>
-              <input name="responsavel" defaultValue={drawerItem.responsavel} required className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
-              <textarea name="observacoes" defaultValue={drawerItem.observacoes} rows={3} className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
-              <div className="flex justify-end gap-2 pt-3">
-                <button type="button" onClick={() => setDrawerItem(null)} className="px-3 py-1.5 text-xs text-zinc-300">Fechar</button>
+
+            <div className="grid grid-cols-2 gap-2">
+              <input type="date" name="inicio" defaultValue={drawerItem.inicio} className="px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
+              <input type="date" name="fim" defaultValue={drawerItem.fim} className="px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
+            </div>
+            <input name="responsavel" defaultValue={drawerItem.responsavel} required placeholder="Responsável" className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
+            <textarea name="observacoes" defaultValue={drawerItem.observacoes} rows={3} placeholder="Observações" className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
+
+            <div className="flex justify-between items-center pt-2">
+              {!String(drawerItem.id).startsWith('pendente-') && (
+                <button
+                  type="button"
+                  onClick={() => excluirAgendamento(drawerItem.id)}
+                  className="px-3 py-1.5 text-xs font-bold text-red-400 hover:text-red-300"
+                >
+                  Excluir
+                </button>
+              )}
+              <div className="flex gap-2 ml-auto">
+                <button type="button" onClick={() => setDrawerItem(null)} className="px-3 py-1.5 text-xs text-zinc-300">Cancelar</button>
                 <button type="submit" className="px-3 py-1.5 text-xs font-bold bg-[#FF6B00] text-white rounded-lg">Salvar</button>
               </div>
-            </form>
-          </aside>
+            </div>
+          </form>
         </div>,
         document.body
       )}
