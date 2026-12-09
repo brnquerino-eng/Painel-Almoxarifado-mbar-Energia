@@ -2842,6 +2842,7 @@ function AgendamentoInventarios() {
   const [filtroStatus, setFiltroStatus] = useState('TODOS')
   const [modalAberto, setModalAberto] = useState(false)
   const [drawerItem, setDrawerItem] = useState(null)
+  const [confirmarExclusao, setConfirmarExclusao] = useState(null)
   const [tabelaAgendamentoTelaCheia, setTabelaAgendamentoTelaCheia] = useState(false)
 
   const linhasAgendamento = useMemo(() => {
@@ -3045,19 +3046,22 @@ function AgendamentoInventarios() {
       alert('Você não tem permissão para excluir este agendamento.')
       return
     }
-    if (!confirm(`Excluir o agendamento de "${item.empresa}"?`)) return
+    setConfirmarExclusao(item)
+  }
 
+  async function confirmarExclusaoAgendamento() {
+    if (!confirmarExclusao) return
     const { error } = await supabase
       .from('agendamentos_inventario')
       .delete()
-      .eq('id', id)
+      .eq('id', confirmarExclusao.id)
 
     if (error) {
       alert('Erro ao excluir: ' + error.message)
       return
     }
-
-    setAgendamentos(prev => prev.filter(a => a.id !== id))
+    setAgendamentos(prev => prev.filter(a => a.id !== confirmarExclusao.id))
+    setConfirmarExclusao(null)
     setDrawerItem(null)
   }
 
@@ -3312,6 +3316,23 @@ function AgendamentoInventarios() {
         document.body
       )}
 
+      {/* Modal de Confirmação de Exclusão */}
+      {confirmarExclusao && createPortal(
+        <div className="fixed inset-0 z-[999999] bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-[#111114] border border-[#1F1F23] rounded-2xl p-5 w-full max-w-sm space-y-4 shadow-2xl">
+            <h3 className="text-sm font-bold text-white">Excluir agendamento?</h3>
+            <p className="text-xs text-zinc-400">
+              Deseja excluir o agendamento de <strong className="text-white">"{confirmarExclusao.empresa}"</strong>?
+            </p>
+            <div className="flex justify-end gap-2">
+              <button onClick={() => setConfirmarExclusao(null)} className="px-3 py-1.5 text-xs text-zinc-300">Cancelar</button>
+              <button onClick={confirmarExclusaoAgendamento} className="px-3 py-1.5 text-xs font-bold bg-red-600 text-white rounded-lg">Excluir</button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
       {/* Tela Cheia da Tabela de Agendamento (via Portal) */}
       {tabelaAgendamentoTelaCheia && createPortal(
         <div className="fixed inset-0 z-[99999] bg-[#080808] flex flex-col">
@@ -3355,9 +3376,14 @@ function AgendamentoInventarios() {
                         <td className="py-3 px-4 font-mono">{dias ?? '—'}</td>
                         <td className="py-3 px-4">{item.responsavel}</td>
                         <td className="py-3 px-4"><BadgeStatus status={item.status} /></td>
-                        <td className="py-3 px-4 text-right">
+                        <td className="py-3 px-4 text-right space-x-1">
                           {podeEditar(item.empresa) ? (
-                            <button onClick={() => setDrawerItem(item)} className="px-2 py-1 rounded border border-[#1F1F23] text-zinc-300 hover:text-[#FF6B00]">Editar</button>
+                            <>
+                              <button onClick={() => setDrawerItem(item)} className="px-2 py-1 rounded border border-[#1F1F23] text-zinc-300 hover:text-[#FF6B00]">Editar</button>
+                              {item.status !== 'Concluído' && (
+                                <button onClick={() => marcarConcluido(item.id)} className="px-2 py-1 rounded border border-[#1F1F23] text-zinc-300 hover:text-emerald-400">Concluir</button>
+                              )}
+                            </>
                           ) : (
                             <span className="text-[10px] text-zinc-500 italic">Somente visualização</span>
                           )}
