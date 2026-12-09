@@ -2838,6 +2838,8 @@ function AgendamentoInventarios() {
     )
   }
   const [visao, setVisao] = useState('lista') // 'lista' | 'calendario'
+  const [sortCol, setSortCol] = useState('empresa')
+  const [sortDir, setSortDir] = useState('asc')
   const [busca, setBusca] = useState('')
   const [filtroStatus, setFiltroStatus] = useState('TODOS')
   const [modalAberto, setModalAberto] = useState(false)
@@ -2868,13 +2870,31 @@ function AgendamentoInventarios() {
   }, [agendamentos])
 
   const filtrados = useMemo(() => {
-    return linhasAgendamento.filter(item => {
+    const lista = linhasAgendamento.filter(item => {
       const q = busca.toLowerCase()
       const matchBusca = !q || item.empresa.toLowerCase().includes(q) || (item.responsavel || '').toLowerCase().includes(q)
       const matchStatus = filtroStatus === 'TODOS' || item.status === filtroStatus
       return matchBusca && matchStatus
     })
-  }, [linhasAgendamento, busca, filtroStatus])
+    return [...lista].sort((a, b) => {
+      let va = a[sortCol] || ''
+      let vb = b[sortCol] || ''
+      if (sortCol === 'dias') {
+        va = calcularDias(a.inicio, a.fim) || 0
+        vb = calcularDias(b.inicio, b.fim) || 0
+      }
+      if (typeof va === 'string') va = va.toLowerCase()
+      if (typeof vb === 'string') vb = vb.toLowerCase()
+      if (va < vb) return sortDir === 'asc' ? -1 : 1
+      if (va > vb) return sortDir === 'asc' ? 1 : -1
+      return 0
+    })
+  }, [linhasAgendamento, busca, filtroStatus, sortCol, sortDir])
+
+  function toggleSort(col) {
+    if (sortCol === col) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
+    else { setSortCol(col); setSortDir('asc') }
+  }
 
   const kpis = useMemo(() => {
     const total = linhasAgendamento.length
@@ -3063,6 +3083,7 @@ function AgendamentoInventarios() {
         <title>Cronograma e Agendamento de Inventário Geral — 2027</title>
         <style>
           body { font-family: Inter, Arial, sans-serif; background: #fff; color: #111; padding: 24px; margin: 0; }
+          @page { size: landscape; margin: 12mm; }
           .brand { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 2px solid #f58220; }
           .brand h1 { font-size: 18px; margin: 0; color: #111; }
           .brand p { font-size: 11px; color: #666; margin: 4px 0 0; }
@@ -3196,16 +3217,6 @@ function AgendamentoInventarios() {
 
         {/* Ações */}
         <div className="flex flex-wrap items-center gap-2.5 self-start xl:self-center">
-          <button
-            onClick={() => setModalAberto(true)}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#D85C27] to-[#f58220] text-white hover:brightness-110 transition shadow-[0_4px_15px_rgba(245,130,32,0.3)]"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-            Novo Agendamento
-          </button>
-
           <div className="inline-flex p-1 rounded-xl bg-[#0c0c0c] border border-[#2A2A2A]">
             <button
               onClick={() => setVisao('lista')}
@@ -3324,11 +3335,11 @@ function AgendamentoInventarios() {
             <table className="w-full text-left text-xs">
               <thead className="sticky top-0 z-20 bg-[#121212] text-[10px] font-bold uppercase tracking-wider text-zinc-400">
                 <tr>
-                  <th className="py-3 px-4">Empresa</th>
-                  <th className="py-3 px-4">Período</th>
-                  <th className="py-3 px-4">Dias</th>
-                  <th className="py-3 px-4">Responsável</th>
-                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => toggleSort('empresa')}>Empresa {sortCol === 'empresa' ? (sortDir === 'asc' ? '↑' : '↓') : ''}</th>
+                  <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => toggleSort('inicio')}>Período {sortCol === 'inicio' ? (sortDir === 'asc' ? '↑' : '↓') : ''}</th>
+                  <th className="py-3 px-4 text-center cursor-pointer hover:text-white" onClick={() => toggleSort('dias')}>Dias {sortCol === 'dias' ? (sortDir === 'asc' ? '↑' : '↓') : ''}</th>
+                  <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => toggleSort('responsavel')}>Responsável {sortCol === 'responsavel' ? (sortDir === 'asc' ? '↑' : '↓') : ''}</th>
+                  <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => toggleSort('status')}>Status {sortCol === 'status' ? (sortDir === 'asc' ? '↑' : '↓') : ''}</th>
                   <th className="py-3 px-4 text-right">Ações</th>
                 </tr>
               </thead>
@@ -3423,7 +3434,10 @@ function AgendamentoInventarios() {
             <select name="empresa" required className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white">
               {EMPRESAS_FIXAS.filter(e => podeEditar(e)).map(e => <option key={e}>{e}</option>)}
             </select>
-            <input name="responsavel" placeholder="Responsável" required className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#8c9ba5] mb-1">Responsável</label>
+              <input name="responsavel" placeholder="Nome do responsável" required className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
+            </div>
             <div className="grid grid-cols-2 gap-2">
               <input type="date" name="inicio" className="px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
               <input type="date" name="fim" className="px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
@@ -3464,7 +3478,10 @@ function AgendamentoInventarios() {
               <input type="date" name="inicio" defaultValue={drawerItem.inicio} className="px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
               <input type="date" name="fim" defaultValue={drawerItem.fim} className="px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
             </div>
-            <input name="responsavel" defaultValue={drawerItem.responsavel} required placeholder="Responsável" className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#8c9ba5] mb-1">Responsável</label>
+              <input name="responsavel" defaultValue={drawerItem.responsavel === '—' || !drawerItem.responsavel ? '' : drawerItem.responsavel} required placeholder="Nome do responsável" className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
+            </div>
             <textarea name="observacoes" defaultValue={drawerItem.observacoes} rows={3} placeholder="Observações" className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
 
             <div className="flex justify-between items-center pt-2">
@@ -3551,11 +3568,11 @@ function AgendamentoInventarios() {
                 <table className="w-full text-left text-xs">
                   <thead className="sticky top-0 z-20 bg-[#121212] text-[10px] font-bold uppercase tracking-wider text-zinc-400">
                     <tr>
-                      <th className="py-3 px-4">Empresa</th>
-                      <th className="py-3 px-4">Período</th>
-                      <th className="py-3 px-4 text-center">Duração</th>
-                      <th className="py-3 px-4">Responsável</th>
-                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => toggleSort('empresa')}>Empresa {sortCol === 'empresa' ? (sortDir === 'asc' ? '↑' : '↓') : ''}</th>
+                      <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => toggleSort('inicio')}>Período {sortCol === 'inicio' ? (sortDir === 'asc' ? '↑' : '↓') : ''}</th>
+                      <th className="py-3 px-4 text-center cursor-pointer hover:text-white" onClick={() => toggleSort('dias')}>Duração {sortCol === 'dias' ? (sortDir === 'asc' ? '↑' : '↓') : ''}</th>
+                      <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => toggleSort('responsavel')}>Responsável {sortCol === 'responsavel' ? (sortDir === 'asc' ? '↑' : '↓') : ''}</th>
+                      <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => toggleSort('status')}>Status {sortCol === 'status' ? (sortDir === 'asc' ? '↑' : '↓') : ''}</th>
                       <th className="py-3 px-4 text-right">Ações</th>
                     </tr>
                   </thead>
