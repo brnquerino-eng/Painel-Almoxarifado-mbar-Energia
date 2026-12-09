@@ -1,4 +1,6 @@
 import { useMemo, useState, useCallback, useEffect } from 'react'
+import { createPortal } from 'react-dom'
+import { supabase } from '../lib/supabase'
 import Plot from 'react-plotly.js'
 import * as XLSX from 'xlsx'
 import pptxgen from 'pptxgenjs'
@@ -2522,6 +2524,11 @@ export default function PainelInventarios({ data = [] }) {
         </FullScreenPortal>
       )}
 
+      {/* --- AGENDAMENTO DE INVENTÁRIOS GERAIS (abaixo do resumo anual) --- */}
+      <section className="mt-8 rounded-2xl bg-[#161616] border border-[#2A2A2A] p-5 sm:p-6 shadow-xl">
+        <AgendamentoInventarios />
+      </section>
+
     </div>
   )
 }
@@ -2571,6 +2578,765 @@ function EmpresaRow({ emp, dados, activeIds, onToggle, onToggleAll, isSelected, 
             })}
           </div>
         </div>
+      )}
+    </div>
+  )
+}
+
+// Dados mockados extraídos do protótipo HTML (Ciclo 2027)
+const AGENDAMENTOS_INICIAIS = [
+  {
+    id: 1,
+    empresa: 'Candiota',
+    segmento: 'UTE • RS',
+    codigo: 'EMP-014',
+    tipo: 'Inventário Geral',
+    inicio: '2027-01-18',
+    fim: '2027-01-22',
+    responsavel: 'Carlos Mendes',
+    status: 'Em Andamento',
+    observacoes: 'Contagem completa do almoxarifado principal e pátio de sobressalentes.'
+  },
+  {
+    id: 2,
+    empresa: 'UTE Cuiabá II',
+    segmento: 'UTE • MT',
+    codigo: 'EMP-021',
+    tipo: 'Inventário Geral',
+    inicio: '2027-01-25',
+    fim: '2027-01-29',
+    responsavel: 'Ana Paula Ferreira',
+    status: 'Em Andamento',
+    observacoes: 'Equipe local mobilizada em dois turnos.'
+  },
+  {
+    id: 3,
+    empresa: 'Anamã',
+    segmento: 'UTE • AM',
+    codigo: 'EMP-001',
+    tipo: 'Inventário Geral',
+    inicio: '2027-02-08',
+    fim: '2027-02-10',
+    responsavel: 'Ricardo Almeida',
+    status: 'Agendado',
+    observacoes: 'Logística fluvial confirmada para início da semana.'
+  },
+  {
+    id: 4,
+    empresa: 'Aparecida',
+    segmento: 'UTE • AM',
+    codigo: 'EMP-003',
+    tipo: 'Inventário Geral',
+    inicio: '2027-02-22',
+    fim: '2027-02-26',
+    responsavel: 'Fernanda Costa',
+    status: 'Agendado',
+    observacoes: ''
+  },
+  {
+    id: 5,
+    empresa: 'Araucária',
+    segmento: 'UTE • PR',
+    codigo: 'EMP-004',
+    tipo: 'Inventário Geral',
+    inicio: '2027-03-15',
+    fim: '2027-03-19',
+    responsavel: 'Lucas Nogueira',
+    status: 'Agendado',
+    observacoes: 'Acompanhamento presencial da equipe corporativa.'
+  },
+  {
+    id: 6,
+    empresa: 'UTE Manaus',
+    segmento: 'UTE • AM',
+    codigo: 'EMP-024',
+    tipo: 'Inventário Geral',
+    inicio: '2027-01-05',
+    fim: '2027-01-09',
+    responsavel: 'Juliana Ribeiro',
+    status: 'Concluído',
+    observacoes: 'Contagem 100% encerrada sem divergências relevantes.'
+  },
+  {
+    id: 7,
+    empresa: 'Anori',
+    segmento: 'UTE • AM',
+    codigo: 'EMP-002',
+    tipo: 'Inventário Geral',
+    inicio: '',
+    fim: '',
+    responsavel: 'Roberto Dias',
+    status: 'Pendente',
+    observacoes: 'Aguardando confirmação de janela com a operação da usina.'
+  },
+]
+
+const EMPRESAS_OPCOES = [
+  'Anamã', 'Anori', 'Aparecida', 'Araucária', 'Candiota', 'UTE Cuiabá II', 'UTE Manaus', 'UFV Janaúba'
+]
+
+function calcularDias(inicio, fim) {
+  if (!inicio || !fim) return null
+  const d1 = new Date(inicio)
+  const d2 = new Date(fim)
+  const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1
+  return diff > 0 ? diff : null
+}
+
+function formatarDataBR(iso) {
+  if (!iso) return '—'
+  const [y, m, d] = iso.split('-')
+  return `${d}/${m}/${y}`
+}
+
+function calcularStatusAgendamento(item) {
+  // Se o usuário marcou como concluído, respeita
+  if (item.status === 'Concluído') return 'Concluído'
+  // Sem datas → Pendente
+  if (!item.inicio || !item.fim) return 'Agendamento Pendente'
+
+  const hoje = new Date()
+  hoje.setHours(0, 0, 0, 0)
+  const inicio = new Date(item.inicio)
+  const fim = new Date(item.fim)
+  inicio.setHours(0, 0, 0, 0)
+  fim.setHours(0, 0, 0, 0)
+
+  if (hoje < inicio) return 'Agendado'
+  if (hoje >= inicio && hoje <= fim) return 'Em Andamento'
+  if (hoje > fim) return 'Atrasado'
+  return 'Agendado'
+}
+
+function BadgeStatus({ status }) {
+  const map = {
+    'Agendado': 'bg-blue-500/15 text-blue-300 border-blue-500/30',
+    'Em Andamento': 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    'Concluído': 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+    'Atrasado': 'bg-red-500/15 text-red-300 border-red-500/30',
+    'Pendente': 'bg-zinc-500/15 text-zinc-300 border-zinc-500/30',
+    'Agendamento Pendente': 'bg-orange-500/15 text-orange-300 border-orange-500/30',
+  }
+  return (
+    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[10px] font-bold border ${map[status] || map.Pendente}`}>
+      {status}
+    </span>
+  )
+}
+
+function AgendamentoInventarios() {
+  const [usuarioAtual, setUsuarioAtual] = useState(null)
+  const [agendamentos, setAgendamentos] = useState([])
+  const [carregando, setCarregando] = useState(true)
+
+  // Carrega usuário logado + perfil de acesso
+  useEffect(() => {
+    async function carregarUsuarioEAgendamentos() {
+      setCarregando(true)
+
+      // 1. Usuário autenticado
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        setCarregando(false)
+        return
+      }
+
+      // 2. Perfil de acesso
+      const { data: perfil } = await supabase
+        .from('perfis_acesso')
+        .select('cargo, unidades_permitidas, regioes_permitidas, nome, email')
+        .eq('user_id', user.id)
+        .single()
+
+      const cargo = perfil?.cargo || 'supervisor'
+      const unidadesPermitidas = perfil?.unidades_permitidas || []
+
+      setUsuarioAtual({
+        id: user.id,
+        nome: perfil?.nome || user.email,
+        email: user.email,
+        cargo,
+        unidadesPermitidas,
+        isAdminOuGerente: cargo === 'admin' || cargo === 'gerente',
+      })
+
+      // 3. Agendamentos
+      const { data, error } = await supabase
+        .from('agendamentos_inventario')
+        .select('*')
+        .order('inicio', { ascending: true })
+
+      if (!error && data) {
+        setAgendamentos(data.map(d => ({
+          id: d.id,
+          empresa: d.empresa,
+          inicio: d.inicio || '',
+          fim: d.fim || '',
+          responsavel: d.responsavel || '',
+          status: d.status || 'Agendado',
+          observacoes: d.observacoes || '',
+          criadoPor: d.criado_por,
+        })))
+      }
+
+      setCarregando(false)
+    }
+
+    carregarUsuarioEAgendamentos()
+
+    // Realtime: escuta mudanças na tabela de agendamentos
+    const channel = supabase
+      .channel('agendamentos-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'agendamentos_inventario' },
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            const d = payload.new
+            setAgendamentos(prev => {
+              if (prev.some(a => a.id === d.id)) return prev
+              return [...prev, {
+                id: d.id,
+                empresa: d.empresa,
+                inicio: d.inicio || '',
+                fim: d.fim || '',
+                responsavel: d.responsavel || '',
+                status: d.status || 'Agendado',
+                observacoes: d.observacoes || '',
+                criadoPor: d.criado_por,
+              }]
+            })
+          } else if (payload.eventType === 'UPDATE') {
+            const d = payload.new
+            setAgendamentos(prev => prev.map(a => a.id === d.id ? {
+              ...a,
+              empresa: d.empresa,
+              inicio: d.inicio || '',
+              fim: d.fim || '',
+              responsavel: d.responsavel || '',
+              status: d.status || a.status,
+              observacoes: d.observacoes || '',
+            } : a))
+          } else if (payload.eventType === 'DELETE') {
+            setAgendamentos(prev => prev.filter(a => a.id !== payload.old.id))
+          }
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [])
+
+  const podeEditar = (empresa) => {
+    if (!usuarioAtual) return false
+    if (usuarioAtual.isAdminOuGerente) return true
+    // Coordenador / Supervisor: só as unidades permitidas
+    return usuarioAtual.unidadesPermitidas.some(
+      u => u.toUpperCase() === empresa.toUpperCase()
+    )
+  }
+  const [visao, setVisao] = useState('lista') // 'lista' | 'calendario'
+  const [busca, setBusca] = useState('')
+  const [filtroStatus, setFiltroStatus] = useState('TODOS')
+  const [modalAberto, setModalAberto] = useState(false)
+  const [drawerItem, setDrawerItem] = useState(null)
+  const [tabelaAgendamentoTelaCheia, setTabelaAgendamentoTelaCheia] = useState(false)
+
+  const linhasAgendamento = useMemo(() => {
+    return EMPRESAS_FIXAS.map(empresa => {
+      const ag = agendamentos.find(a => a.empresa === empresa)
+      if (ag) {
+        return { ...ag, status: calcularStatusAgendamento(ag) }
+      }
+      return {
+        id: `pendente-${empresa}`,
+        empresa,
+        segmento: 'Unidade Âmbar',
+        codigo: '—',
+        tipo: 'Inventário Geral',
+        inicio: '',
+        fim: '',
+        responsavel: '—',
+        status: 'Agendamento Pendente',
+        observacoes: '',
+        isPendente: true,
+      }
+    })
+  }, [agendamentos])
+
+  const filtrados = useMemo(() => {
+    return linhasAgendamento.filter(item => {
+      const q = busca.toLowerCase()
+      const matchBusca = !q || item.empresa.toLowerCase().includes(q) || (item.responsavel || '').toLowerCase().includes(q)
+      const matchStatus = filtroStatus === 'TODOS' || item.status === filtroStatus
+      return matchBusca && matchStatus
+    })
+  }, [linhasAgendamento, busca, filtroStatus])
+
+  const kpis = useMemo(() => {
+    const total = linhasAgendamento.length
+    const agendados = linhasAgendamento.filter(a => a.status === 'Agendado').length
+    const andamento = linhasAgendamento.filter(a => a.status === 'Em Andamento').length
+    const concluidos = linhasAgendamento.filter(a => a.status === 'Concluído').length
+    const atrasados = linhasAgendamento.filter(a => a.status === 'Atrasado').length
+    const pendentes = linhasAgendamento.filter(a => a.status === 'Agendamento Pendente').length
+    return { total, agendados, andamento, concluidos, atrasados, pendentes }
+  }, [linhasAgendamento])
+
+  function temConflitoData(inicio, fim, ignorarId = null) {
+    if (!inicio || !fim) return false
+    const d1 = new Date(inicio)
+    const d2 = new Date(fim)
+    return agendamentos.some(a => {
+      if (a.id === ignorarId) return false
+      if (!a.inicio || !a.fim) return false
+      const a1 = new Date(a.inicio)
+      const a2 = new Date(a.fim)
+      // Sobreposição de intervalos
+      return d1 <= a2 && d2 >= a1
+    })
+  }
+
+  async function salvarNovo(form) {
+    if (!podeEditar(form.empresa)) {
+      alert(`Você não tem permissão para agendar a unidade "${form.empresa}".`)
+      return
+    }
+    if (temConflitoData(form.inicio, form.fim)) {
+      alert('Já existe um agendamento nesse período. Escolha outras datas.')
+      return
+    }
+
+    // Calcula o status correto baseado nas datas
+    const statusCalculado = calcularStatusAgendamento({
+      inicio: form.inicio,
+      fim: form.fim,
+      status: 'Agendado',
+    })
+
+    const { data, error } = await supabase
+      .from('agendamentos_inventario')
+      .insert({
+        empresa: form.empresa,
+        inicio: form.inicio || null,
+        fim: form.fim || null,
+        responsavel: form.responsavel,
+        status: statusCalculado,
+        observacoes: form.observacoes || '',
+        criado_por: usuarioAtual?.id,
+      })
+      .select()
+      .single()
+
+    if (error) {
+      alert('Erro ao salvar: ' + error.message)
+      return
+    }
+
+    setAgendamentos(prev => [...prev, {
+      id: data.id,
+      empresa: data.empresa,
+      inicio: data.inicio || '',
+      fim: data.fim || '',
+      responsavel: data.responsavel || '',
+      status: data.status,
+      observacoes: data.observacoes || '',
+    }])
+    setModalAberto(false)
+  }
+
+  async function atualizarItem(id, dados) {
+    const item = agendamentos.find(a => a.id === id) || linhasAgendamento.find(a => a.id === id)
+    if (!item || !podeEditar(item.empresa)) {
+      alert('Você não tem permissão para editar este agendamento.')
+      return
+    }
+    if (temConflitoData(dados.inicio, dados.fim, id)) {
+      alert('Já existe um agendamento nesse período. Escolha outras datas.')
+      return
+    }
+
+    // Se for um item pendente (ainda não existe no banco), cria
+    if (String(id).startsWith('pendente-') || item.isPendente) {
+      const statusCalculado = calcularStatusAgendamento({
+        inicio: dados.inicio,
+        fim: dados.fim,
+        status: 'Agendado',
+      })
+
+      const { data, error } = await supabase
+        .from('agendamentos_inventario')
+        .insert({
+          empresa: item.empresa,
+          inicio: dados.inicio || null,
+          fim: dados.fim || null,
+          responsavel: dados.responsavel,
+          status: statusCalculado,
+          observacoes: dados.observacoes || '',
+          criado_por: usuarioAtual?.id,
+        })
+        .select()
+        .single()
+
+      if (error) {
+        alert('Erro ao salvar: ' + error.message)
+        return
+      }
+
+      setAgendamentos(prev => [...prev, {
+        id: data.id,
+        empresa: data.empresa,
+        inicio: data.inicio || '',
+        fim: data.fim || '',
+        responsavel: data.responsavel || '',
+        status: data.status,
+        observacoes: data.observacoes || '',
+      }])
+      setDrawerItem(null)
+      return
+    }
+
+    // Item já existe → atualiza
+    const statusCalculado = calcularStatusAgendamento({
+      inicio: dados.inicio,
+      fim: dados.fim,
+      status: item.status === 'Concluído' ? 'Concluído' : 'Agendado',
+    })
+
+    const { error } = await supabase
+      .from('agendamentos_inventario')
+      .update({
+        inicio: dados.inicio || null,
+        fim: dados.fim || null,
+        responsavel: dados.responsavel,
+        status: statusCalculado,
+        observacoes: dados.observacoes || '',
+      })
+      .eq('id', id)
+
+    if (error) {
+      alert('Erro ao atualizar: ' + error.message)
+      return
+    }
+
+    setAgendamentos(prev => prev.map(a => a.id === id ? { ...a, ...dados } : a))
+    setDrawerItem(null)
+  }
+
+  async function marcarConcluido(id) {
+    const item = agendamentos.find(a => a.id === id)
+    if (!item || !podeEditar(item.empresa)) return
+
+    const { error } = await supabase
+      .from('agendamentos_inventario')
+      .update({ status: 'Concluído' })
+      .eq('id', id)
+
+    if (!error) {
+      setAgendamentos(prev => prev.map(a => a.id === id ? { ...a, status: 'Concluído' } : a))
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Cabeçalho */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-extrabold tracking-wide text-white uppercase">
+            CRONOGRAMA E AGENDAMENTO DE INVENTÁRIO GERAL
+          </h2>
+          <p className="text-xs text-zinc-400 mt-0.5">Planejamento e acompanhamento das contagens anuais — 2027</p>
+        </div>
+        <div className="flex gap-2 flex-wrap justify-end">
+          <button
+            onClick={() => setModalAberto(true)}
+            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#FF6B00] text-white hover:bg-[#E66000]"
+          >
+            + Novo Agendamento
+          </button>
+          <button
+            onClick={() => setVisao('lista')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold ${visao === 'lista' ? 'bg-[#FF6B00] text-white' : 'bg-[#1a1a1a] border border-[#2A2A2A] text-zinc-300 hover:text-white'}`}
+          >
+            Lista
+          </button>
+          <button
+            onClick={() => setVisao('calendario')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold ${visao === 'calendario' ? 'bg-[#FF6B00] text-white' : 'bg-[#1a1a1a] border border-[#2A2A2A] text-zinc-300 hover:text-white'}`}
+          >
+            Calendário
+          </button>
+          <button
+            onClick={() => setTabelaAgendamentoTelaCheia(true)}
+            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1a1a1a] border border-[#2A2A2A] text-white hover:border-accent hover:text-accent"
+          >
+            Expandir Tabela
+          </button>
+        </div>
+      </div>
+
+      {carregando && (
+        <div className="text-center text-xs text-zinc-500 py-4">Carregando agendamentos...</div>
+      )}
+      <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
+        <div className="rounded-xl bg-[#121215] border border-[#1F1F23] p-3">
+          <div className="text-[10px] font-bold uppercase text-zinc-400">Total</div>
+          <div className="text-xl font-extrabold text-white mt-1">{kpis.total}</div>
+        </div>
+        <div className="rounded-xl bg-[#121215] border border-[#1F1F23] p-3">
+          <div className="text-[10px] font-bold uppercase text-zinc-400">Agendados</div>
+          <div className="text-xl font-extrabold text-blue-300 mt-1">{kpis.agendados}</div>
+        </div>
+        <div className="rounded-xl bg-[#121215] border border-[#1F1F23] p-3">
+          <div className="text-[10px] font-bold uppercase text-zinc-400">Em Andamento</div>
+          <div className="text-xl font-extrabold text-amber-300 mt-1">{kpis.andamento}</div>
+        </div>
+        <div className="rounded-xl bg-[#121215] border border-[#1F1F23] p-3">
+          <div className="text-[10px] font-bold uppercase text-zinc-400">Concluídos</div>
+          <div className="text-xl font-extrabold text-emerald-300 mt-1">{kpis.concluidos}</div>
+        </div>
+        <div className="rounded-xl bg-[#121215] border border-[#1F1F23] p-3">
+          <div className="text-[10px] font-bold uppercase text-zinc-400">Atrasados</div>
+          <div className="text-xl font-extrabold text-red-300 mt-1">{kpis.atrasados}</div>
+        </div>
+        <div className="rounded-xl bg-[#121215] border border-[#1F1F23] p-3">
+          <div className="text-[10px] font-bold uppercase text-zinc-400">Pendentes</div>
+          <div className="text-xl font-extrabold text-orange-300 mt-1">{kpis.pendentes}</div>
+        </div>
+      </div>
+
+      {/* Controles (só filtros agora) */}
+      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+        <div className="flex gap-2">
+          <input
+            type="text"
+            placeholder="Buscar empresa..."
+            value={busca}
+            onChange={e => setBusca(e.target.value)}
+            className="w-56 px-3 py-1.5 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white focus:border-[#FF6B00] focus:outline-none"
+          />
+          <select
+            value={filtroStatus}
+            onChange={e => setFiltroStatus(e.target.value)}
+            className="px-3 py-1.5 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white focus:border-[#FF6B00] focus:outline-none"
+          >
+            <option value="TODOS">Todos status</option>
+            <option value="Agendado">Agendado</option>
+            <option value="Em Andamento">Em Andamento</option>
+            <option value="Concluído">Concluído</option>
+            <option value="Atrasado">Atrasado</option>
+            <option value="Agendamento Pendente">Agendamento Pendente</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Linha divisória */}
+      <div className="border-t border-[#2A2A2A]" />
+
+      {/* Conteúdo */}
+      {visao === 'lista' ? (
+        <div className="rounded-xl bg-[#121215] border border-[#1F1F23] overflow-hidden">
+          <div className="max-h-[420px] overflow-y-auto custom-scrollbar">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#151519] text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                <tr>
+                  <th className="py-3 px-4">Empresa</th>
+                  <th className="py-3 px-4">Período</th>
+                  <th className="py-3 px-4">Dias</th>
+                  <th className="py-3 px-4">Responsável</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#1F1F23]">
+                {filtrados.length === 0 ? (
+                  <tr><td colSpan={6} className="py-8 text-center text-zinc-500">Nenhum agendamento encontrado.</td></tr>
+                ) : filtrados.map(item => {
+                  const dias = calcularDias(item.inicio, item.fim)
+                  return (
+                    <tr key={item.id} className="hover:bg-[#17171B]">
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-white">{item.empresa}</div>
+                      </td>
+                      <td className="py-3 px-4">
+                        {item.inicio && item.fim
+                          ? `${formatarDataBR(item.inicio)} a ${formatarDataBR(item.fim)}`
+                          : <span className="italic text-amber-400">A definir</span>}
+                      </td>
+                      <td className="py-3 px-4 font-mono">{dias ?? '—'}</td>
+                      <td className="py-3 px-4">{item.responsavel}</td>
+                      <td className="py-3 px-4"><BadgeStatus status={item.status} /></td>
+                      <td className="py-3 px-4 text-right space-x-1">
+                        {podeEditar(item.empresa) ? (
+                          <>
+                            <button onClick={() => setDrawerItem(item)} className="px-2 py-1 rounded border border-[#1F1F23] text-zinc-300 hover:text-[#FF6B00]">Editar</button>
+                            {item.status !== 'Concluído' && (
+                              <button onClick={() => marcarConcluido(item.id)} className="px-2 py-1 rounded border border-[#1F1F23] text-zinc-300 hover:text-emerald-400">Concluir</button>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-[10px] text-zinc-500 italic">Somente visualização</span>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'].map((nome, i) => {
+            const num = String(i + 1).padStart(2, '0')
+            const eventos = filtrados.filter(a => a.inicio && a.inicio.split('-')[1] === num)
+            return (
+              <div key={nome} className="rounded-xl bg-[#121215] border border-[#1F1F23] p-3 min-h-[140px]">
+                <div className="flex justify-between items-center pb-2 mb-2 border-b border-[#1F1F23]">
+                  <span className="text-xs font-extrabold text-white uppercase">{nome}</span>
+                  <span className="text-[10px] font-mono text-zinc-400">{eventos.length}</span>
+                </div>
+                <div className="space-y-1.5">
+                  {eventos.length ? eventos.map(ev => (
+                    <button key={ev.id} onClick={() => setDrawerItem(ev)} className="w-full text-left p-2 rounded-lg bg-[#0B0B0D] border border-[#1F1F23] hover:border-[#FF6B00]/40 text-[11px]">
+                      <div className="font-bold text-white truncate">{ev.empresa}</div>
+                      <div className="text-zinc-400 truncate">{ev.responsavel} · {ev.status}</div>
+                    </button>
+                  )) : <p className="text-[11px] text-zinc-600 italic text-center py-4">Sem contagem prevista</p>}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      {/* Modal Novo (via Portal) */}
+      {modalAberto && createPortal(
+        <div className="fixed inset-0 z-[99999] bg-black/70 flex items-center justify-center p-4" onClick={() => setModalAberto(false)}>
+          <form
+            onClick={e => e.stopPropagation()}
+            onSubmit={e => {
+              e.preventDefault()
+              const fd = new FormData(e.target)
+              salvarNovo(Object.fromEntries(fd))
+            }}
+            className="bg-[#111114] border border-[#1F1F23] rounded-2xl p-5 w-full max-w-md space-y-3 shadow-2xl"
+          >
+            <h3 className="text-sm font-bold text-white">Novo Agendamento</h3>
+            <select name="empresa" required className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white">
+              {EMPRESAS_FIXAS.filter(e => podeEditar(e)).map(e => <option key={e}>{e}</option>)}
+            </select>
+            <input name="responsavel" placeholder="Responsável" required className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
+            <div className="grid grid-cols-2 gap-2">
+              <input type="date" name="inicio" className="px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
+              <input type="date" name="fim" className="px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
+            </div>
+            <textarea name="observacoes" rows={2} placeholder="Observações" className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setModalAberto(false)} className="px-3 py-1.5 text-xs text-zinc-300">Cancelar</button>
+              <button type="submit" className="px-3 py-1.5 text-xs font-bold bg-[#FF6B00] text-white rounded-lg">Salvar</button>
+            </div>
+          </form>
+        </div>,
+        document.body
+      )}
+
+      {/* Drawer de edição (via Portal) */}
+      {drawerItem && createPortal(
+        <div className="fixed inset-0 z-[99999] bg-black/70" onClick={() => setDrawerItem(null)}>
+          <aside className="fixed right-0 top-0 bottom-0 w-full max-w-md bg-[#111114] border-l border-[#1F1F23] p-5 overflow-y-auto shadow-2xl" onClick={e => e.stopPropagation()}>
+            <div className="flex justify-between items-start mb-4">
+              <div>
+                <div className="text-[10px] font-mono text-[#FF6B00]">{drawerItem.codigo}</div>
+                <h3 className="text-base font-bold text-white">{drawerItem.empresa}</h3>
+              </div>
+              <button onClick={() => setDrawerItem(null)} className="text-zinc-400">✕</button>
+            </div>
+            <form
+              onSubmit={e => {
+                e.preventDefault()
+                const fd = new FormData(e.target)
+                atualizarItem(drawerItem.id, Object.fromEntries(fd))
+              }}
+              className="space-y-3"
+            >
+              <div className="grid grid-cols-2 gap-2">
+                <input type="date" name="inicio" defaultValue={drawerItem.inicio} className="px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
+                <input type="date" name="fim" defaultValue={drawerItem.fim} className="px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
+              </div>
+              <input name="responsavel" defaultValue={drawerItem.responsavel} required className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
+              <textarea name="observacoes" defaultValue={drawerItem.observacoes} rows={3} className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
+              <div className="flex justify-end gap-2 pt-3">
+                <button type="button" onClick={() => setDrawerItem(null)} className="px-3 py-1.5 text-xs text-zinc-300">Fechar</button>
+                <button type="submit" className="px-3 py-1.5 text-xs font-bold bg-[#FF6B00] text-white rounded-lg">Salvar</button>
+              </div>
+            </form>
+          </aside>
+        </div>,
+        document.body
+      )}
+
+      {/* Tela Cheia da Tabela de Agendamento (via Portal) */}
+      {tabelaAgendamentoTelaCheia && createPortal(
+        <div className="fixed inset-0 z-[99999] bg-[#080808] flex flex-col">
+          <div className="flex justify-between items-center px-6 py-4 bg-[#121212] border-b border-[#2A2A2A] shrink-0">
+            <h2 className="text-base font-bold text-white uppercase tracking-wider">
+              Agendamento de Inventários Gerais — 2027 (Tela Cheia)
+            </h2>
+            <button
+              onClick={() => setTabelaAgendamentoTelaCheia(false)}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2a1616] hover:bg-[#3a1c1c] text-[#e74c3c] border border-[#e74c3c]/40 text-xs font-bold"
+            >
+              Fechar
+            </button>
+          </div>
+          <div className="flex-grow overflow-auto p-6">
+            <div className="rounded-xl bg-[#121215] border border-[#1F1F23] overflow-hidden">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#151519] text-[10px] font-bold uppercase tracking-wider text-zinc-400 sticky top-0">
+                  <tr>
+                    <th className="py-3 px-4">Empresa</th>
+                    <th className="py-3 px-4">Período</th>
+                    <th className="py-3 px-4">Dias</th>
+                    <th className="py-3 px-4">Responsável</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#1F1F23]">
+                  {filtrados.map(item => {
+                    const dias = calcularDias(item.inicio, item.fim)
+                    return (
+                      <tr key={item.id} className="hover:bg-[#17171B]">
+                        <td className="py-3 px-4">
+                          <div className="font-bold text-white">{item.empresa}</div>
+                        </td>
+                        <td className="py-3 px-4">
+                          {item.inicio && item.fim
+                            ? `${formatarDataBR(item.inicio)} a ${formatarDataBR(item.fim)}`
+                            : <span className="italic text-amber-400">A definir</span>}
+                        </td>
+                        <td className="py-3 px-4 font-mono">{dias ?? '—'}</td>
+                        <td className="py-3 px-4">{item.responsavel}</td>
+                        <td className="py-3 px-4"><BadgeStatus status={item.status} /></td>
+                        <td className="py-3 px-4 text-right">
+                          {podeEditar(item.empresa) ? (
+                            <button onClick={() => setDrawerItem(item)} className="px-2 py-1 rounded border border-[#1F1F23] text-zinc-300 hover:text-[#FF6B00]">Editar</button>
+                          ) : (
+                            <span className="text-[10px] text-zinc-500 italic">Somente visualização</span>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
     </div>
   )
