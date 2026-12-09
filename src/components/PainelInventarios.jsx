@@ -3071,6 +3071,9 @@ function AgendamentoInventarios() {
       totalBase > 0 ? Math.max(0, Math.min(100, (concluidosBase / totalBase) * 100)) : 0
     const dataGeracao = new Date().toLocaleString('pt-BR')
 
+    // Logo oficial Âmbar Energia embutido em Base64 (100% offline/confiável, igual ao anexo)
+    const logoSrc = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAWIAAACXCAYAAAAvdFFkAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAADmkSURBVHhe7Z0HnBRF9sffhJ1N7AK7JMk5gwQJAgoqBsx4hjPcnfr3Tj3PfGIE9cScFeW8U8+cAwYQJOeclJxzZtm8sxP/7/emZxl6ZjbM7jKrvC+fZna6e7qru6t/9erVqyqLnyFFURQlbliNT0VRFCVOqBAriqLEGRViRVGUOKNCrCiKEmdUiBVFUeKMCrGiKEqcUSFWFEWJMyrEiqIocUaFWFEUJc6oECuKosQZFWJFUZQ4o0KsKIoSZ1SIFUVR4owKsaIoSpxRIVYURYkzKsSKoihxRoVYURQlzqgQK4qixBkVYkVRlDijQqwoihJnVIgVRVHijAqxoihKnFEhVhRFiTMqxIqiKHFGhVhRFCXOqBAriqLEGRViRVGUOKNCrCiKEmdUiBVFUeKMCrGiKEqcUSFWFEWJMyrEiqIocUaFWFEUJc6oECuKosQZFWJFUZQ4o0KsKIoSZ1SIFUVR4owKsaIoSpxRIVYURYkzKsSKoihxRoVYURQlzqgQK4qixBkVYkVRlDijQqwoihJnVIgVRVHijAqxoihKnFEhVhRFiStE/w/ChxcWy7sA+QAAAABJRU5ErkJggg=='
+
     let totalDias = 0
     const linhasFormatadas = dadosLista.map((item) => {
       const diasCalculados = calcularDias(item.inicio, item.fim)
@@ -3103,6 +3106,7 @@ function AgendamentoInventarios() {
 
     const brandHead = `
       <div class="brand-inner">
+        <img src="${logoSrc}" alt="Âmbar Energia" />
         <div>
           <div class="t">Cronograma e Agendamento de Inventário Geral — 2027</div>
           <div class="s">Âmbar Energia · ${linhasFormatadas.length} unidades exibidas · Gerado em ${dataGeracao}</div>
@@ -3155,8 +3159,45 @@ function AgendamentoInventarios() {
         <td>—</td>
       </tr>`
 
+    // Bloco do Calendário Mensal 2027 (página final com cabeçalho repetido)
+    const mesesNomes = [
+      'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+      'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+    ]
+    const calendarioCardsHtml = mesesNomes.map((nome, i) => {
+      const num = String(i + 1).padStart(2, '0')
+      const eventos = dadosLista.filter((a) => a.inicio && a.inicio.split('-')[1] === num)
+      const eventosHtml = eventos.length
+        ? eventos.map((ev) => `
+            <div class="cal-item">
+              <div class="cal-emp">${ev.empresa}</div>
+              <div class="cal-sub">${ev.responsavel || '—'} · ${ev.status}</div>
+            </div>
+          `).join('')
+        : '<div class="cal-empty">Sem contagem prevista</div>'
+
+      return `
+        <div class="cal-card">
+          <div class="cal-head">
+            <span>${nome}</span>
+            <span class="cal-count">${eventos.length}</span>
+          </div>
+          <div class="cal-body">${eventosHtml}</div>
+        </div>`
+    }).join('')
+
+    const calendarioSectionHtml = `
+      <div class="cal-section-title">
+        <span>DISTRIBUIÇÃO MENSAL (CALENDÁRIO 2027)</span>
+        <small>Contagens previstas por mês com base nos registros exibidos</small>
+      </div>
+      <div class="cal-grid">
+        ${calendarioCardsHtml}
+      </div>
+      <div class="footer-note">Âmbar Energia — Controle de Estoque e Inventário Geral</div>`
+
     const PAGE1_SIZE = 18
-    const PAGE_SIZE = 28
+    const PAGE_SIZE = 26
     const pages = []
 
     if (linhasFormatadas.length <= PAGE1_SIZE) {
@@ -3175,11 +3216,10 @@ function AgendamentoInventarios() {
       }
     }
 
-    const pagesHtml = pages.map((p, pageIdx) => {
+    const tablePagesHtml = pages.map((p) => {
       const bodyRows = p.rows.map((r, i) => rowHtml(r, i)).join('')
       return `
-      <section class="sheet${pageIdx < pages.length - 1 ? ' sheet-break' : ''}">
-        ${brandHead}
+      <div class="sheet sheet-break">
         ${p.showResumo ? resumoExecutivoBlock : ''}
         <table class="main">
           <thead>${colsHead}</thead>
@@ -3188,8 +3228,7 @@ function AgendamentoInventarios() {
             ${p.showTotal ? totalRow : ''}
           </tbody>
         </table>
-        ${p.showTotal ? '<div class="footer-note">Âmbar Energia — Controle de Estoque e Inventário Geral</div>' : ''}
-      </section>`
+      </div>`
     }).join('')
 
     const html = `<!DOCTYPE html>
@@ -3200,7 +3239,7 @@ function AgendamentoInventarios() {
   <style>
     @page {
       size: A4 landscape;
-      margin: 14mm 10mm 13mm 10mm;
+      margin: 12mm 10mm 12mm 10mm;
       @bottom-right {
         content: "Página " counter(page) " de " counter(pages);
         font-family: Inter, Arial, sans-serif;
@@ -3217,21 +3256,48 @@ function AgendamentoInventarios() {
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
-    .sheet-break { page-break-after: always; break-after: page; }
+    table.report-frame {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    table.report-frame > thead {
+      display: table-header-group;
+    }
+    table.report-frame > thead > tr > td,
+    table.report-frame > tbody > tr > td {
+      padding: 0;
+      border: none;
+      text-align: left;
+      vertical-align: top;
+    }
+    .sheet-break {
+      page-break-after: always;
+      break-after: page;
+    }
     .brand-inner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
       margin-bottom: 10px;
       padding-bottom: 8px;
       border-bottom: 2px solid #f58220;
+    }
+    .brand-inner img {
+      height: 50px;
+      width: auto;
+      display: block;
     }
     .brand-inner .t {
       font-size: 16px;
       font-weight: 800;
       color: #0f172a;
       text-transform: uppercase;
+      letter-spacing: -0.01em;
     }
     .brand-inner .s {
       margin-top: 2px;
       font-size: 10.5px;
+      font-weight: 500;
       color: #64748b;
     }
     .kpis {
@@ -3285,7 +3351,7 @@ function AgendamentoInventarios() {
       font-size: 9px;
       border: 1px solid #94a3b8;
     }
-    thead th {
+    table.main thead th {
       background: #f58220;
       color: #ffffff;
       font-size: 9px;
@@ -3295,14 +3361,14 @@ function AgendamentoInventarios() {
       text-align: center;
       border-right: 1px solid rgba(255,255,255,0.25);
     }
-    thead th:last-child { border-right: none; }
-    td {
+    table.main thead th:last-child { border-right: none; }
+    table.main td {
       padding: 4.5px 6px;
       border-bottom: 1px solid #e2e8f0;
       border-right: 1px solid #e2e8f0;
       color: #0f172a;
     }
-    td:last-child { border-right: none; }
+    table.main td:last-child { border-right: none; }
     .td-left { text-align: left; font-weight: 600; }
     .td-center { text-align: center; }
     .td-mono { font-variant-numeric: tabular-nums; }
@@ -3325,6 +3391,83 @@ function AgendamentoInventarios() {
       text-align: center;
     }
     tr.total-row td:last-child { border-right: none; }
+    .cal-section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fff7ed;
+      border: 1px solid #fdba74;
+      border-left: 4px solid #f58220;
+      border-radius: 6px;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+    }
+    .cal-section-title span {
+      font-size: 11px;
+      font-weight: 800;
+      color: #9a3412;
+      letter-spacing: 0.03em;
+    }
+    .cal-section-title small {
+      font-size: 9px;
+      color: #64748b;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+    .cal-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 8px;
+      background: #ffffff;
+      min-height: 92px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .cal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 4px;
+      margin-bottom: 5px;
+      border-bottom: 1.5px solid #f58220;
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #9a3412;
+    }
+    .cal-count {
+      background: #ffedd5;
+      color: #c2410c;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 8.5px;
+    }
+    .cal-item {
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 4px;
+      padding: 3px 6px;
+      margin-bottom: 4px;
+    }
+    .cal-emp {
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .cal-sub {
+      font-size: 7.5px;
+      color: #475569;
+    }
+    .cal-empty {
+      font-size: 8px;
+      color: #94a3b8;
+      font-style: italic;
+      text-align: center;
+      padding-top: 18px;
+    }
     .footer-note {
       margin-top: 8px;
       font-size: 9px;
@@ -3337,7 +3480,23 @@ function AgendamentoInventarios() {
   </style>
 </head>
 <body>
-  ${pagesHtml}
+  <table class="report-frame">
+    <thead>
+      <tr>
+        <td>${brandHead}</td>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          ${tablePagesHtml}
+          <div class="sheet">
+            ${calendarioSectionHtml}
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
 </body>
 </html>`
 
