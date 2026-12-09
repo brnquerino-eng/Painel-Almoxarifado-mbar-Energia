@@ -3040,6 +3040,97 @@ function AgendamentoInventarios() {
     }
   }
 
+  function exportarPdfAgendamento() {
+    const dataGeracao = new Date().toLocaleString('pt-BR')
+    const linhas = filtrados.map((item, idx) => {
+      const dias = calcularDias(item.inicio, item.fim)
+      const bg = idx % 2 === 0 ? '#ffffff' : '#fff4eb'
+      return `
+        <tr style="background:${bg};">
+          <td style="padding:6px 8px;border:1px solid #eee;">${item.empresa}</td>
+          <td style="padding:6px 8px;border:1px solid #eee;">${item.inicio && item.fim ? `${formatarDataBR(item.inicio)} a ${formatarDataBR(item.fim)}` : 'A definir'}</td>
+          <td style="padding:6px 8px;border:1px solid #eee;text-align:center;">${dias ?? '—'}</td>
+          <td style="padding:6px 8px;border:1px solid #eee;">${item.responsavel || '—'}</td>
+          <td style="padding:6px 8px;border:1px solid #eee;">${item.status}</td>
+        </tr>`
+    }).join('')
+
+    const html = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <title>Cronograma e Agendamento de Inventário Geral — 2027</title>
+        <style>
+          body { font-family: Inter, Arial, sans-serif; background: #fff; color: #111; padding: 24px; margin: 0; }
+          .brand { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 2px solid #f58220; }
+          .brand h1 { font-size: 18px; margin: 0; color: #111; }
+          .brand p { font-size: 11px; color: #666; margin: 4px 0 0; }
+          .kpis { display: flex; gap: 12px; margin-bottom: 20px; }
+          .kpi { flex: 1; border: 1px solid #e5e5e5; border-radius: 8px; padding: 12px; text-align: center; }
+          .kpi-label { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #666; }
+          .kpi-value { font-size: 20px; font-weight: 800; margin-top: 4px; }
+          table { width: 100%; border-collapse: collapse; font-size: 11px; }
+          th { background: #f8f8f8; font-weight: 700; text-align: left; padding: 8px; border: 1px solid #eee; }
+          .footer { margin-top: 20px; font-size: 10px; color: #999; text-align: center; }
+        </style>
+      </head>
+      <body>
+        <div class="brand">
+          <div>
+            <h1>Cronograma e Agendamento de Inventário Geral — 2027</h1>
+            <p>Âmbar Energia · ${linhasAgendamento.length} unidades · Gerado em ${dataGeracao}</p>
+          </div>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><div class="kpi-label">Total Unidades</div><div class="kpi-value">${kpis.total}</div></div>
+          <div class="kpi"><div class="kpi-label">Agendados</div><div class="kpi-value" style="color:#3b82f6">${kpis.agendados}</div></div>
+          <div class="kpi"><div class="kpi-label">Pendente de Agendamento</div><div class="kpi-value" style="color:#f97316">${kpis.pendentes}</div></div>
+          <div class="kpi"><div class="kpi-label">Atrasados</div><div class="kpi-value" style="color:#ef4444">${kpis.atrasados}</div></div>
+          <div class="kpi"><div class="kpi-label">Em Andamento</div><div class="kpi-value" style="color:#f59e0b">${kpis.andamento}</div></div>
+          <div class="kpi"><div class="kpi-label">Concluídos</div><div class="kpi-value" style="color:#22c55e">${kpis.concluidos}</div></div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Empresa</th>
+              <th>Período</th>
+              <th>Duração</th>
+              <th>Responsável</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>${linhas}</tbody>
+        </table>
+        <div class="footer">Âmbar Energia — Cronograma e Agendamento de Inventário Geral</div>
+      </body>
+      </html>`
+
+    const win = window.open('', '_blank')
+    if (win) {
+      win.document.write(html)
+      win.document.close()
+      win.focus()
+      setTimeout(() => win.print(), 400)
+    }
+  }
+
+  async function reabrirAgendamento(id) {
+    const item = agendamentos.find(a => a.id === id)
+    if (!item || !podeEditar(item.empresa)) return
+
+    // Remove o status Concluído para que o cálculo automático volte a valer
+    const { error } = await supabase
+      .from('agendamentos_inventario')
+      .update({ status: 'Agendado' })
+      .eq('id', id)
+
+    if (!error) {
+      setAgendamentos(prev => prev.map(a => a.id === id ? { ...a, status: 'Agendado' } : a))
+      setDrawerItem(null)
+    }
+  }
+
   async function excluirAgendamento(id) {
     const item = agendamentos.find(a => a.id === id)
     if (!item || !podeEditar(item.empresa)) {
@@ -3066,38 +3157,92 @@ function AgendamentoInventarios() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Cabeçalho */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-extrabold tracking-wide text-white uppercase">
-            CRONOGRAMA E AGENDAMENTO DE INVENTÁRIO GERAL
-          </h2>
-          <p className="text-xs text-zinc-400 mt-0.5">Planejamento e acompanhamento das contagens anuais — 2027</p>
+    <div className="space-y-5">
+      {/* Cabeçalho Moderno */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5 pb-5 border-b border-[#2A2A2A]">
+        <div className="space-y-3 flex-1">
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-accent/15 border border-accent/40 flex items-center justify-center text-accent shrink-0 shadow-[0_0_15px_rgba(245,130,32,0.18)]">
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <div>
+              <div className="text-[10px] font-bold tracking-[0.2em] text-accent uppercase">Planejamento Anual</div>
+              <h2 className="text-sm sm:text-base font-extrabold tracking-wide text-white uppercase">
+                Cronograma e Agendamento de Inventário Geral
+              </h2>
+              <p className="text-xs text-[#8c9ba5]">Acompanhamento das janelas de contagem física • Ciclo 2027</p>
+            </div>
+          </div>
+
+          {/* Barra de Progresso */}
+          <div className="bg-[#0c0c0c] border border-[#222222] rounded-xl px-3.5 py-2.5 max-w-xl">
+            <div className="flex items-center justify-between text-[11px] mb-1.5">
+              <span className="text-[#8c9ba5] font-medium">Cobertura do cronograma 2027</span>
+              <span className="font-mono font-bold text-white">
+                {kpis.total > 0 ? ((kpis.concluidos / kpis.total) * 100).toFixed(1).replace('.', ',') : '0'}%
+                <span className="text-[#8c9ba5] font-normal"> ({kpis.concluidos} / {kpis.total} concluídos)</span>
+              </span>
+            </div>
+            <div className="w-full h-2 rounded-full bg-[#1c1c1c] overflow-hidden p-[1px]">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#D85C27] to-[#f58220] transition-all duration-500 shadow-[0_0_10px_rgba(245,130,32,0.6)]"
+                style={{ width: `${kpis.total > 0 ? ((kpis.concluidos / kpis.total) * 100) : 0}%` }}
+              />
+            </div>
+          </div>
         </div>
-        <div className="flex gap-2 flex-wrap justify-end">
+
+        {/* Ações */}
+        <div className="flex flex-wrap items-center gap-2.5 self-start xl:self-center">
           <button
             onClick={() => setModalAberto(true)}
-            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#FF6B00] text-white hover:bg-[#E66000]"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#D85C27] to-[#f58220] text-white hover:brightness-110 transition shadow-[0_4px_15px_rgba(245,130,32,0.3)]"
           >
-            + Novo Agendamento
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Novo Agendamento
           </button>
+
+          <div className="inline-flex p-1 rounded-xl bg-[#0c0c0c] border border-[#2A2A2A]">
+            <button
+              onClick={() => setVisao('lista')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${visao === 'lista' ? 'bg-[#1e1e1e] text-accent border border-accent/40 shadow-sm' : 'text-[#8c9ba5] hover:text-white border border-transparent'}`}
+            >
+              Lista
+            </button>
+            <button
+              onClick={() => setVisao('calendario')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${visao === 'calendario' ? 'bg-[#1e1e1e] text-accent border border-accent/40 shadow-sm' : 'text-[#8c9ba5] hover:text-white border border-transparent'}`}
+            >
+              Calendário
+            </button>
+          </div>
+
           <button
-            onClick={() => setVisao('lista')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold ${visao === 'lista' ? 'bg-[#FF6B00] text-white' : 'bg-[#1a1a1a] border border-[#2A2A2A] text-zinc-300 hover:text-white'}`}
+            onClick={exportarPdfAgendamento}
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#2a1616] hover:bg-[#3a1c1c] text-[#e74c3c] border border-[#e74c3c]/40 text-xs font-bold transition-all"
           >
-            Lista
-          </button>
-          <button
-            onClick={() => setVisao('calendario')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold ${visao === 'calendario' ? 'bg-[#FF6B00] text-white' : 'bg-[#1a1a1a] border border-[#2A2A2A] text-zinc-300 hover:text-white'}`}
-          >
-            Calendário
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            </svg>
+            Exportar PDF
           </button>
           <button
             onClick={() => setTabelaAgendamentoTelaCheia(true)}
-            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1a1a1a] border border-[#2A2A2A] text-white hover:border-accent hover:text-accent"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2a1a1a] hover:bg-[#3a2020] text-[#f58220] border border-[#f58220]/40 text-xs font-bold transition-all shadow-sm group"
           >
+            <svg
+              className="w-3.5 h-3.5 group-hover:scale-110 transition-transform"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+            </svg>
             Expandir Tabela
           </button>
         </div>
@@ -3106,67 +3251,78 @@ function AgendamentoInventarios() {
       {carregando && (
         <div className="text-center text-xs text-zinc-500 py-4">Carregando agendamentos...</div>
       )}
-      <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
-        <div className="rounded-xl bg-[#121215] border border-[#1F1F23] p-3">
-          <div className="text-[10px] font-bold uppercase text-zinc-400">Total</div>
-          <div className="text-xl font-extrabold text-white mt-1">{kpis.total}</div>
-        </div>
-        <div className="rounded-xl bg-[#121215] border border-[#1F1F23] p-3">
-          <div className="text-[10px] font-bold uppercase text-zinc-400">Agendados</div>
-          <div className="text-xl font-extrabold text-blue-300 mt-1">{kpis.agendados}</div>
-        </div>
-        <div className="rounded-xl bg-[#121215] border border-[#1F1F23] p-3">
-          <div className="text-[10px] font-bold uppercase text-zinc-400">Em Andamento</div>
-          <div className="text-xl font-extrabold text-amber-300 mt-1">{kpis.andamento}</div>
-        </div>
-        <div className="rounded-xl bg-[#121215] border border-[#1F1F23] p-3">
-          <div className="text-[10px] font-bold uppercase text-zinc-400">Concluídos</div>
-          <div className="text-xl font-extrabold text-emerald-300 mt-1">{kpis.concluidos}</div>
-        </div>
-        <div className="rounded-xl bg-[#121215] border border-[#1F1F23] p-3">
-          <div className="text-[10px] font-bold uppercase text-zinc-400">Atrasados</div>
-          <div className="text-xl font-extrabold text-red-300 mt-1">{kpis.atrasados}</div>
-        </div>
-        <div className="rounded-xl bg-[#121215] border border-[#1F1F23] p-3">
-          <div className="text-[10px] font-bold uppercase text-zinc-400">Pendentes</div>
-          <div className="text-xl font-extrabold text-orange-300 mt-1">{kpis.pendentes}</div>
-        </div>
-      </div>
 
-      {/* Controles (só filtros agora) */}
-      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-        <div className="flex gap-2">
-          <input
-            type="text"
-            placeholder="Buscar empresa..."
-            value={busca}
-            onChange={e => setBusca(e.target.value)}
-            className="w-56 px-3 py-1.5 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white focus:border-[#FF6B00] focus:outline-none"
-          />
+      {/* Filtros */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="relative w-full sm:w-72">
+            <svg className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8c9ba5]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              type="text"
+              placeholder="Buscar empresa ou responsável..."
+              value={busca}
+              onChange={e => setBusca(e.target.value)}
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#0c0c0c] border border-[#2A2A2A] text-xs text-white placeholder-[#8c9ba5] focus:border-accent focus:outline-none transition"
+            />
+          </div>
           <select
             value={filtroStatus}
             onChange={e => setFiltroStatus(e.target.value)}
-            className="px-3 py-1.5 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white focus:border-[#FF6B00] focus:outline-none"
+            className="px-3 py-2 rounded-xl bg-[#0c0c0c] border border-[#2A2A2A] text-xs text-white focus:border-accent focus:outline-none transition"
           >
-            <option value="TODOS">Todos status</option>
+            <option value="TODOS">Todos os status</option>
             <option value="Agendado">Agendado</option>
             <option value="Em Andamento">Em Andamento</option>
             <option value="Concluído">Concluído</option>
             <option value="Atrasado">Atrasado</option>
             <option value="Agendamento Pendente">Agendamento Pendente</option>
           </select>
+          {(busca || filtroStatus !== 'TODOS') && (
+            <button
+              onClick={() => { setBusca(''); setFiltroStatus('TODOS') }}
+              className="px-3 py-2 rounded-xl bg-[#1a1a1a] border border-[#2A2A2A] hover:border-accent/50 text-[11px] font-bold text-[#8c9ba5] hover:text-white transition"
+            >
+              Limpar filtros
+            </button>
+          )}
+        </div>
+        <div className="text-[11px] font-mono text-[#8c9ba5]">
+          Exibindo {filtrados.length} de {linhasAgendamento.length} unidades
         </div>
       </div>
 
-      {/* Linha divisória */}
+      {/* Linha divisória entre filtros e cards */}
       <div className="border-t border-[#2A2A2A]" />
+
+      {/* KPIs */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        {[
+          { key: 'TODOS', label: 'Total Unidades', sub: 'Escopo anual', value: kpis.total, color: '#ffffff' },
+          { key: 'Agendado', label: 'Agendados', sub: 'Janela definida', value: kpis.agendados, color: '#60a5fa' },
+          { key: 'Agendamento Pendente', label: 'Pendente de Agendamento', sub: 'Sem data', value: kpis.pendentes, color: '#fb923c' },
+          { key: 'Atrasado', label: 'Atrasados', sub: 'Prazo vencido', value: kpis.atrasados, color: '#f87171' },
+          { key: 'Em Andamento', label: 'Em Andamento', sub: 'Em contagem', value: kpis.andamento, color: '#fbbf24' },
+          { key: 'Concluído', label: 'Concluídos', sub: 'Encerrados', value: kpis.concluidos, color: '#34d399' },
+        ].map(k => (
+            <button
+              key={k.key}
+              className="text-left rounded-xl p-3.5 transition-all border relative overflow-hidden bg-[#0c0c0c] border-[#2A2A2A]"
+            >
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#8c9ba5]">{k.label}</div>
+              <div className="font-mono text-2xl font-black mt-1" style={{ color: k.color }}>{k.value}</div>
+              <div className="text-[10px] text-[#666] mt-0.5">{k.sub}</div>
+            </button>
+          ))}
+      </div>
 
       {/* Conteúdo */}
       {visao === 'lista' ? (
         <div className="rounded-xl bg-[#121215] border border-[#1F1F23] overflow-hidden">
           <div className="max-h-[420px] overflow-y-auto custom-scrollbar">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#151519] text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+              <thead className="sticky top-0 z-20 bg-[#121212] text-[10px] font-bold uppercase tracking-wider text-zinc-400">
                 <tr>
                   <th className="py-3 px-4">Empresa</th>
                   <th className="py-3 px-4">Período</th>
@@ -3181,25 +3337,38 @@ function AgendamentoInventarios() {
                   <tr><td colSpan={6} className="py-8 text-center text-zinc-500">Nenhum agendamento encontrado.</td></tr>
                 ) : filtrados.map(item => {
                   const dias = calcularDias(item.inicio, item.fim)
+                  const pendente = item.status === 'Agendamento Pendente'
+                  const iniciais = (item.responsavel || '').split(' ').filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('')
                   return (
-                    <tr key={item.id} className="hover:bg-[#17171B]">
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-white">{item.empresa}</div>
-                      </td>
+                    <tr key={item.id} className="hover:bg-[#161616] transition-colors">
+                      <td className="py-3 px-4 font-bold text-white">{item.empresa}</td>
                       <td className="py-3 px-4">
                         {item.inicio && item.fim
-                          ? `${formatarDataBR(item.inicio)} a ${formatarDataBR(item.fim)}`
-                          : <span className="italic text-amber-400">A definir</span>}
+                          ? <span className="font-mono text-zinc-200">{formatarDataBR(item.inicio)} <span className="text-zinc-500">a</span> {formatarDataBR(item.fim)}</span>
+                          : <span className="italic text-amber-400/80 text-[11px]">A definir</span>}
                       </td>
-                      <td className="py-3 px-4 font-mono">{dias ?? '—'}</td>
-                      <td className="py-3 px-4">{item.responsavel}</td>
+                      <td className="py-3 px-4 text-center">
+                        {dias
+                          ? <span className="inline-block px-2 py-0.5 rounded-md bg-[#18181b] border border-[#2A2A2A] font-mono text-[11px] text-zinc-200">{dias} {dias === 1 ? 'dia' : 'dias'}</span>
+                          : <span className="text-zinc-600">—</span>}
+                      </td>
+                      <td className="py-3 px-4">
+                        {item.responsavel && item.responsavel !== '—'
+                          ? <div className="flex items-center gap-2">
+                              <span className="w-6 h-6 rounded-full bg-accent/15 border border-accent/30 text-accent font-bold text-[10px] flex items-center justify-center">{iniciais}</span>
+                              <span className="text-zinc-200">{item.responsavel}</span>
+                            </div>
+                          : <span className="text-zinc-600">—</span>}
+                      </td>
                       <td className="py-3 px-4"><BadgeStatus status={item.status} /></td>
                       <td className="py-3 px-4 text-right space-x-1">
                         {podeEditar(item.empresa) ? (
                           <>
-                            <button onClick={() => setDrawerItem(item)} className="px-2 py-1 rounded border border-[#1F1F23] text-zinc-300 hover:text-[#FF6B00]">Editar</button>
-                            {item.status !== 'Concluído' && (
-                              <button onClick={() => marcarConcluido(item.id)} className="px-2 py-1 rounded border border-[#1F1F23] text-zinc-300 hover:text-emerald-400">Concluir</button>
+                            <button onClick={() => setDrawerItem(item)} className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${pendente ? 'bg-accent/15 text-accent border border-accent/40 hover:bg-accent hover:text-black' : 'bg-[#18181b] text-zinc-300 border border-[#2A2A2A] hover:border-accent/50 hover:text-white'}`}>
+                              {pendente ? 'Agendar' : 'Editar'}
+                            </button>
+                            {!pendente && item.status !== 'Concluído' && (
+                              <button onClick={() => marcarConcluido(item.id)} className="px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500 hover:text-black transition">✓</button>
                             )}
                           </>
                         ) : (
@@ -3283,7 +3452,9 @@ function AgendamentoInventarios() {
           >
             <div className="flex justify-between items-start">
               <div>
-                <div className="text-[10px] font-mono text-[#FF6B00]">Editar Agendamento</div>
+                <div className="text-[10px] font-mono text-[#FF6B00]">
+                  {drawerItem.status === 'Agendamento Pendente' ? 'Novo Agendamento' : 'Editar Agendamento'}
+                </div>
                 <h3 className="text-base font-bold text-white">{drawerItem.empresa}</h3>
               </div>
               <button type="button" onClick={() => setDrawerItem(null)} className="text-zinc-400">✕</button>
@@ -3297,16 +3468,27 @@ function AgendamentoInventarios() {
             <textarea name="observacoes" defaultValue={drawerItem.observacoes} rows={3} placeholder="Observações" className="w-full px-3 py-2 rounded-lg bg-[#0A0A0C] border border-[#1F1F23] text-xs text-white" />
 
             <div className="flex justify-between items-center pt-2">
-              {!String(drawerItem.id).startsWith('pendente-') && (
-                <button
-                  type="button"
-                  onClick={() => excluirAgendamento(drawerItem.id)}
-                  className="px-3 py-1.5 text-xs font-bold text-red-400 hover:text-red-300"
-                >
-                  Excluir
-                </button>
-              )}
-              <div className="flex gap-2 ml-auto">
+              <div className="flex gap-2">
+                {!String(drawerItem.id).startsWith('pendente-') && (
+                  <button
+                    type="button"
+                    onClick={() => excluirAgendamento(drawerItem.id)}
+                    className="px-3 py-1.5 text-xs font-bold text-red-400 hover:text-red-300"
+                  >
+                    Excluir
+                  </button>
+                )}
+                {drawerItem.status === 'Concluído' && (
+                  <button
+                    type="button"
+                    onClick={() => reabrirAgendamento(drawerItem.id)}
+                    className="px-3 py-1.5 text-xs font-bold text-amber-400 hover:text-amber-300"
+                  >
+                    Reabrir
+                  </button>
+                )}
+              </div>
+              <div className="flex gap-2">
                 <button type="button" onClick={() => setDrawerItem(null)} className="px-3 py-1.5 text-xs text-zinc-300">Cancelar</button>
                 <button type="submit" className="px-3 py-1.5 text-xs font-bold bg-[#FF6B00] text-white rounded-lg">Salvar</button>
               </div>
@@ -3340,60 +3522,114 @@ function AgendamentoInventarios() {
             <h2 className="text-base font-bold text-white uppercase tracking-wider">
               Agendamento de Inventários Gerais — 2027 (Tela Cheia)
             </h2>
-            <button
-              onClick={() => setTabelaAgendamentoTelaCheia(false)}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2a1616] hover:bg-[#3a1c1c] text-[#e74c3c] border border-[#e74c3c]/40 text-xs font-bold"
-            >
-              Fechar
-            </button>
+            <div className="flex items-center gap-3">
+              <div className="inline-flex p-1 rounded-xl bg-[#0c0c0c] border border-[#2A2A2A]">
+                <button
+                  onClick={() => setVisao('lista')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${visao === 'lista' ? 'bg-[#1e1e1e] text-accent border border-accent/40 shadow-sm' : 'text-[#8c9ba5] hover:text-white border border-transparent'}`}
+                >
+                  Lista
+                </button>
+                <button
+                  onClick={() => setVisao('calendario')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${visao === 'calendario' ? 'bg-[#1e1e1e] text-accent border border-accent/40 shadow-sm' : 'text-[#8c9ba5] hover:text-white border border-transparent'}`}
+                >
+                  Calendário
+                </button>
+              </div>
+              <button
+                onClick={() => setTabelaAgendamentoTelaCheia(false)}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2a1616] hover:bg-[#3a1c1c] text-[#e74c3c] border border-[#e74c3c]/40 text-xs font-bold"
+              >
+                Fechar
+              </button>
+            </div>
           </div>
           <div className="flex-grow overflow-auto p-6">
-            <div className="rounded-xl bg-[#121215] border border-[#1F1F23] overflow-hidden">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#151519] text-[10px] font-bold uppercase tracking-wider text-zinc-400 sticky top-0">
-                  <tr>
-                    <th className="py-3 px-4">Empresa</th>
-                    <th className="py-3 px-4">Período</th>
-                    <th className="py-3 px-4">Dias</th>
-                    <th className="py-3 px-4">Responsável</th>
-                    <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4 text-right">Ações</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#1F1F23]">
-                  {filtrados.map(item => {
-                    const dias = calcularDias(item.inicio, item.fim)
-                    return (
-                      <tr key={item.id} className="hover:bg-[#17171B]">
-                        <td className="py-3 px-4">
-                          <div className="font-bold text-white">{item.empresa}</div>
-                        </td>
-                        <td className="py-3 px-4">
-                          {item.inicio && item.fim
-                            ? `${formatarDataBR(item.inicio)} a ${formatarDataBR(item.fim)}`
-                            : <span className="italic text-amber-400">A definir</span>}
-                        </td>
-                        <td className="py-3 px-4 font-mono">{dias ?? '—'}</td>
-                        <td className="py-3 px-4">{item.responsavel}</td>
-                        <td className="py-3 px-4"><BadgeStatus status={item.status} /></td>
-                        <td className="py-3 px-4 text-right space-x-1">
-                          {podeEditar(item.empresa) ? (
-                            <>
-                              <button onClick={() => setDrawerItem(item)} className="px-2 py-1 rounded border border-[#1F1F23] text-zinc-300 hover:text-[#FF6B00]">Editar</button>
-                              {item.status !== 'Concluído' && (
-                                <button onClick={() => marcarConcluido(item.id)} className="px-2 py-1 rounded border border-[#1F1F23] text-zinc-300 hover:text-emerald-400">Concluir</button>
-                              )}
-                            </>
-                          ) : (
-                            <span className="text-[10px] text-zinc-500 italic">Somente visualização</span>
-                          )}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
+            {visao === 'lista' ? (
+              <div className="rounded-xl bg-[#121215] border border-[#1F1F23] overflow-hidden">
+                <table className="w-full text-left text-xs">
+                  <thead className="sticky top-0 z-20 bg-[#121212] text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                    <tr>
+                      <th className="py-3 px-4">Empresa</th>
+                      <th className="py-3 px-4">Período</th>
+                      <th className="py-3 px-4 text-center">Duração</th>
+                      <th className="py-3 px-4">Responsável</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4 text-right">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#1F1F23]">
+                    {filtrados.map(item => {
+                      const dias = calcularDias(item.inicio, item.fim)
+                      const pendente = item.status === 'Agendamento Pendente'
+                      const iniciais = (item.responsavel || '').split(' ').filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('')
+                      return (
+                        <tr key={item.id} className="hover:bg-[#161616] transition-colors">
+                          <td className="py-3 px-4 font-bold text-white">{item.empresa}</td>
+                          <td className="py-3 px-4">
+                            {item.inicio && item.fim
+                              ? <span className="font-mono text-zinc-200">{formatarDataBR(item.inicio)} <span className="text-zinc-500">a</span> {formatarDataBR(item.fim)}</span>
+                              : <span className="italic text-amber-400/80 text-[11px]">A definir</span>}
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            {dias
+                              ? <span className="inline-block px-2 py-0.5 rounded-md bg-[#18181b] border border-[#2A2A2A] font-mono text-[11px] text-zinc-200">{dias} {dias === 1 ? 'dia' : 'dias'}</span>
+                              : <span className="text-zinc-600">—</span>}
+                          </td>
+                          <td className="py-3 px-4">
+                            {item.responsavel && item.responsavel !== '—'
+                              ? <div className="flex items-center gap-2">
+                                  <span className="w-6 h-6 rounded-full bg-accent/15 border border-accent/30 text-accent font-bold text-[10px] flex items-center justify-center">{iniciais}</span>
+                                  <span className="text-zinc-200">{item.responsavel}</span>
+                                </div>
+                              : <span className="text-zinc-600">—</span>}
+                          </td>
+                          <td className="py-3 px-4"><BadgeStatus status={item.status} /></td>
+                          <td className="py-3 px-4 text-right space-x-1">
+                            {podeEditar(item.empresa) ? (
+                              <>
+                                <button onClick={() => setDrawerItem(item)} className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${pendente ? 'bg-accent/15 text-accent border border-accent/40 hover:bg-accent hover:text-black' : 'bg-[#18181b] text-zinc-300 border border-[#2A2A2A] hover:border-accent/50 hover:text-white'}`}>
+                                  {pendente ? 'Agendar' : 'Editar'}
+                                </button>
+                                {!pendente && item.status !== 'Concluído' && (
+                                  <button onClick={() => marcarConcluido(item.id)} className="px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500 hover:text-black transition">✓</button>
+                                )}
+                              </>
+                            ) : (
+                              <span className="text-[10px] text-zinc-500 italic">Somente visualização</span>
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'].map((nome, i) => {
+                  const num = String(i + 1).padStart(2, '0')
+                  const eventos = filtrados.filter(a => a.inicio && a.inicio.split('-')[1] === num)
+                  return (
+                    <div key={nome} className="rounded-xl bg-[#121215] border border-[#1F1F23] p-3 min-h-[140px]">
+                      <div className="flex justify-between items-center pb-2 mb-2 border-b border-[#1F1F23]">
+                        <span className="text-xs font-extrabold text-white uppercase">{nome}</span>
+                        <span className="text-[10px] font-mono text-zinc-400">{eventos.length}</span>
+                      </div>
+                      <div className="space-y-1.5">
+                        {eventos.length ? eventos.map(ev => (
+                          <button key={ev.id} onClick={() => setDrawerItem(ev)} className="w-full text-left p-2 rounded-lg bg-[#0B0B0D] border border-[#1F1F23] hover:border-[#FF6B00]/40 text-[11px]">
+                            <div className="font-bold text-white truncate">{ev.empresa}</div>
+                            <div className="text-zinc-400 truncate">{ev.responsavel} · {ev.status}</div>
+                          </button>
+                        )) : <p className="text-[11px] text-zinc-600 italic text-center py-4">Sem contagem prevista</p>}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </div>
         </div>,
         document.body
