@@ -3127,14 +3127,46 @@ function AgendamentoInventarios() {
       </body>
       </html>`
 
-    const win = window.open('', '_blank')
-    if (win) {
-      win.document.write(html)
-      win.document.close()
-      win.focus()
-      setTimeout(() => win.print(), 400)
+      try {
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
+        const url = URL.createObjectURL(blob)
+        const win = window.open(url, '_blank')
+        if (win) {
+          win.onload = () => {
+            setTimeout(() => {
+              win.focus()
+              win.print()
+            }, 400)
+          }
+          setTimeout(() => URL.revokeObjectURL(url), 60_000)
+          return
+        }
+        URL.revokeObjectURL(url)
+      } catch (_) { /* continua para fallback */ }
+  
+      const iframe = document.createElement('iframe')
+      iframe.setAttribute('title', 'Exportar PDF Cronograma')
+      iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;'
+      document.body.appendChild(iframe)
+      const doc = iframe.contentWindow?.document
+      if (doc) {
+        doc.open()
+        doc.write(html)
+        doc.close()
+        setTimeout(() => {
+          try {
+            iframe.contentWindow?.focus()
+            iframe.contentWindow?.print()
+          } finally {
+            setTimeout(() => {
+              if (iframe.parentNode) document.body.removeChild(iframe)
+            }, 1500)
+          }
+        }, 500)
+      } else if (iframe.parentNode) {
+        document.body.removeChild(iframe)
+      }
     }
-  }
 
   async function reabrirAgendamento(id) {
     const item = agendamentos.find(a => a.id === id)
@@ -3263,7 +3295,34 @@ function AgendamentoInventarios() {
         <div className="text-center text-xs text-zinc-500 py-4">Carregando agendamentos...</div>
       )}
 
-      {/* Filtros */}
+{/* KPIs (Cards primeiro) */}
+<div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        {[
+          { key: 'TODOS', label: 'Total Unidades', sub: 'Escopo anual', value: kpis.total, color: '#ffffff' },
+          { key: 'Agendado', label: 'Agendados', sub: 'Janela definida', value: kpis.agendados, color: '#60a5fa' },
+          { key: 'Agendamento Pendente', label: 'Pendente de Agendamento', sub: 'Sem data', value: kpis.pendentes, color: '#fb923c' },
+          { key: 'Atrasado', label: 'Atrasados', sub: 'Prazo vencido', value: kpis.atrasados, color: '#f87171' },
+          { key: 'Em Andamento', label: 'Em Andamento', sub: 'Em contagem', value: kpis.andamento, color: '#fbbf24' },
+          { key: 'Concluído', label: 'Concluídos', sub: 'Encerrados', value: kpis.concluidos, color: '#34d399' },
+        ].map(k => (
+            <button
+              key={k.key}
+              onClick={() => setFiltroStatus(prev => prev === k.key ? 'TODOS' : k.key)}
+              className={`text-left rounded-xl p-3.5 transition-all border relative overflow-hidden bg-[#0c0c0c] ${
+                filtroStatus === k.key ? 'border-accent shadow-[0_0_15px_rgba(245,130,32,0.2)]' : 'border-[#2A2A2A] hover:border-[#3d3d3d]'
+              }`}
+            >
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#8c9ba5]">{k.label}</div>
+              <div className="font-mono text-2xl font-black mt-1" style={{ color: k.color }}>{k.value}</div>
+              <div className="text-[10px] text-[#666] mt-0.5">{k.sub}</div>
+            </button>
+          ))}
+      </div>
+
+      {/* Linha divisória entre cards e filtros */}
+      <div className="border-t border-[#2A2A2A]" />
+
+      {/* Filtros (abaixo da linha, acima da tabela) */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           <div className="relative w-full sm:w-72">
@@ -3302,30 +3361,6 @@ function AgendamentoInventarios() {
         <div className="text-[11px] font-mono text-[#8c9ba5]">
           Exibindo {filtrados.length} de {linhasAgendamento.length} unidades
         </div>
-      </div>
-
-      {/* Linha divisória entre filtros e cards */}
-      <div className="border-t border-[#2A2A2A]" />
-
-      {/* KPIs */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        {[
-          { key: 'TODOS', label: 'Total Unidades', sub: 'Escopo anual', value: kpis.total, color: '#ffffff' },
-          { key: 'Agendado', label: 'Agendados', sub: 'Janela definida', value: kpis.agendados, color: '#60a5fa' },
-          { key: 'Agendamento Pendente', label: 'Pendente de Agendamento', sub: 'Sem data', value: kpis.pendentes, color: '#fb923c' },
-          { key: 'Atrasado', label: 'Atrasados', sub: 'Prazo vencido', value: kpis.atrasados, color: '#f87171' },
-          { key: 'Em Andamento', label: 'Em Andamento', sub: 'Em contagem', value: kpis.andamento, color: '#fbbf24' },
-          { key: 'Concluído', label: 'Concluídos', sub: 'Encerrados', value: kpis.concluidos, color: '#34d399' },
-        ].map(k => (
-            <button
-              key={k.key}
-              className="text-left rounded-xl p-3.5 transition-all border relative overflow-hidden bg-[#0c0c0c] border-[#2A2A2A]"
-            >
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#8c9ba5]">{k.label}</div>
-              <div className="font-mono text-2xl font-black mt-1" style={{ color: k.color }}>{k.value}</div>
-              <div className="text-[10px] text-[#666] mt-0.5">{k.sub}</div>
-            </button>
-          ))}
       </div>
 
       {/* Conteúdo */}
