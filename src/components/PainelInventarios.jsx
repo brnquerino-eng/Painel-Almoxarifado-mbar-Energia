@@ -2925,10 +2925,6 @@ function AgendamentoInventarios() {
       alert(`Você não tem permissão para agendar a unidade "${form.empresa}".`)
       return
     }
-    if (temConflitoData(form.inicio, form.fim)) {
-      alert('Já existe um agendamento nesse período. Escolha outras datas.')
-      return
-    }
 
     // Calcula o status correto baseado nas datas
     const statusCalculado = calcularStatusAgendamento({
@@ -2972,10 +2968,6 @@ function AgendamentoInventarios() {
     const item = agendamentos.find(a => a.id === id) || linhasAgendamento.find(a => a.id === id)
     if (!item || !podeEditar(item.empresa)) {
       alert('Você não tem permissão para editar este agendamento.')
-      return
-    }
-    if (temConflitoData(dados.inicio, dados.fim, id)) {
-      alert('Já existe um agendamento nesse período. Escolha outras datas.')
       return
     }
 
@@ -3061,494 +3053,78 @@ function AgendamentoInventarios() {
   }
 
   function exportarPdfAgendamento() {
-    const dadosLista = Array.isArray(filtrados) ? filtrados : []
-    if (!dadosLista.length) return
-
-    const kpiResumo = kpis || {}
-    const totalBase = Number(kpiResumo.total) || dadosLista.length
-    const concluidosBase = Number(kpiResumo.concluidos) || 0
-    const coberturaPct =
-      totalBase > 0 ? Math.max(0, Math.min(100, (concluidosBase / totalBase) * 100)) : 0
     const dataGeracao = new Date().toLocaleString('pt-BR')
-
-    // Logo oficial Âmbar Energia embutido em Base64 (100% offline/confiável, igual ao anexo)
-    const logoSrc = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAWIAAACXCAYAAAAvdFFkAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAADmkSURBVHhe7Z0HnBRF9sffhJ1N7AK7JMk5gwQJAgoqBsx4hjPcnfr3Tj3PfGIE9cScFeW8U8+cAwYQJOeclJxzZtm8sxP/7/emZxl6ZjbM7jKrvC+fZna6e7qru6t/9erVqyqLnyFFURQlbliNT0VRFCVOqBAriqLEGRViRVGUOKNCrCiKEmdUiBVFUeKMCrGiKEqcUSFWFEWJMyrEiqIocUaFWFEUJc6oECuKosQZFWJFUZQ4o0KsKIoSZ1SIFUVR4owKsaIoSpxRIVYURYkzKsSKoihxRoVYURQlzqgQK4qixBkVYkVRlDijQqwoihJnVIgVRVHijAqxoihKnFEhVhRFiTMqxIqiKHFGhVhRFCXOqBAriqLEGRViRVGUOKNCrCiKEmdUiBVFUeKMCrGiKEqcUSFWFEWJMyrEiqIocUaFWFEUJc6oECuKosQZFWJFUZQ4o0KsKIoSZ1SIFUVR4owKsaIoSpxRIVYURYkzKsSKoihxRoVYURQlzqgQK4qixBkVYkVRlDijQqwoihJnVIgVRVHijAqxoihKnFEhVhRFiStE/w/ChxcWy7sA+QAAAABJRU5ErkJggg=='
-
-    let totalDias = 0
-    const linhasFormatadas = dadosLista.map((item) => {
-      const diasCalculados = calcularDias(item.inicio, item.fim)
-      const diasNum = Number(diasCalculados)
-      if (diasCalculados && !Number.isNaN(diasNum)) totalDias += diasNum
-
-      const periodoTexto =
-        item.inicio && item.fim
-          ? `${formatarDataBR(item.inicio)} a ${formatarDataBR(item.fim)}`
-          : 'A definir'
-
-      return {
-        empresa: String(item.empresa ?? '—'),
-        periodo: periodoTexto,
-        definido: Boolean(item.inicio && item.fim),
-        dias: diasCalculados ?? '—',
-        responsavel: String(item.responsavel ?? '—'),
-        status: String(item.status ?? '—'),
-      }
-    })
-
-    const badgeStyle = (statusStr) => {
-      const st = statusStr.toLowerCase()
-      if (st.includes('conclu')) return 'background:#dcfce7;color:#15803d;border-color:#86efac;'
-      if (st.includes('atras')) return 'background:#fee2e2;color:#b91c1c;border-color:#fca5a5;'
-      if (st.includes('andamento')) return 'background:#e0f2fe;color:#0369a1;border-color:#7dd3fc;'
-      if (st.includes('agend') && !st.includes('pendente')) return 'background:#ffedd5;color:#c2410c;border-color:#fdba74;'
-      return 'background:#f1f5f9;color:#475569;border-color:#cbd5e1;'
-    }
-
-    const brandHead = `
-      <div class="brand-inner">
-        <img src="${logoSrc}" alt="Âmbar Energia" />
-        <div>
-          <div class="t">Cronograma e Agendamento de Inventário Geral — 2027</div>
-          <div class="s">Âmbar Energia · ${linhasFormatadas.length} unidades exibidas · Gerado em ${dataGeracao}</div>
-        </div>
-      </div>`
-
-    const resumoExecutivoBlock = `
-      <div class="kpis">
-        <div class="kpi kpi-c0"><div class="kpi-label">Total Unidades</div><div class="kpi-value">${kpiResumo.total ?? dadosLista.length}</div></div>
-        <div class="kpi kpi-c1"><div class="kpi-label">Agendados</div><div class="kpi-value">${kpiResumo.agendados ?? 0}</div></div>
-        <div class="kpi kpi-c2"><div class="kpi-label">Pendente Agendamento</div><div class="kpi-value">${kpiResumo.pendentes ?? 0}</div></div>
-        <div class="kpi kpi-c3"><div class="kpi-label">Atrasados</div><div class="kpi-value">${kpiResumo.atrasados ?? 0}</div></div>
-        <div class="kpi kpi-c4"><div class="kpi-label">Em Andamento</div><div class="kpi-value">${kpiResumo.andamento ?? 0}</div></div>
-        <div class="kpi kpi-c5"><div class="kpi-label">Concluídos</div><div class="kpi-value">${kpiResumo.concluidos ?? 0}</div></div>
-      </div>
-      <div class="cobertura-box">
-        <div class="cobertura-label">Cobertura do Cronograma 2027: <strong>${coberturaPct.toFixed(1).replace('.', ',')}%</strong> (${concluidosBase} / ${totalBase} concluídos)</div>
-        <div class="cobertura-track">
-          <div class="cobertura-fill" style="width:${coberturaPct.toFixed(1)}%;"></div>
-        </div>
-      </div>`
-
-    const colsHead = `
-      <tr class="cols">
-        <th style="text-align:left;">Empresa</th>
-        <th>Período agendado</th>
-        <th>Dias</th>
-        <th style="text-align:left;">Responsável</th>
-        <th>Status</th>
-      </tr>`
-
-    const rowHtml = (r, idx) => {
+    const linhas = filtrados.map((item, idx) => {
+      const dias = calcularDias(item.inicio, item.fim)
       const bg = idx % 2 === 0 ? '#ffffff' : '#fff4eb'
       return `
-      <tr style="background:${bg};">
-        <td class="td-left">${r.empresa}</td>
-        <td class="${r.definido ? 'td-center td-mono' : 'td-center td-muted'}">${r.periodo}</td>
-        <td class="td-center td-mono">${r.dias}</td>
-        <td class="td-left">${r.responsavel}</td>
-        <td class="td-center"><span class="badge" style="${badgeStyle(r.status)}">${r.status}</span></td>
-      </tr>`
-    }
-
-    const totalRow = `
-      <tr class="total-row">
-        <td style="text-align:left;">TOTAL</td>
-        <td>${linhasFormatadas.length} unidades</td>
-        <td>${totalDias}</td>
-        <td style="text-align:left;">—</td>
-        <td>—</td>
-      </tr>`
-
-    // Bloco do Calendário Mensal 2027 (página final com cabeçalho repetido)
-    const mesesNomes = [
-      'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-      'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
-    ]
-    const calendarioCardsHtml = mesesNomes.map((nome, i) => {
-      const num = String(i + 1).padStart(2, '0')
-      const eventos = dadosLista.filter((a) => a.inicio && a.inicio.split('-')[1] === num)
-      const eventosHtml = eventos.length
-        ? eventos.map((ev) => `
-            <div class="cal-item">
-              <div class="cal-emp">${ev.empresa}</div>
-              <div class="cal-sub">${ev.responsavel || '—'} · ${ev.status}</div>
-            </div>
-          `).join('')
-        : '<div class="cal-empty">Sem contagem prevista</div>'
-
-      return `
-        <div class="cal-card">
-          <div class="cal-head">
-            <span>${nome}</span>
-            <span class="cal-count">${eventos.length}</span>
-          </div>
-          <div class="cal-body">${eventosHtml}</div>
-        </div>`
+        <tr style="background:${bg};">
+          <td style="padding:6px 8px;border:1px solid #eee;">${item.empresa}</td>
+          <td style="padding:6px 8px;border:1px solid #eee;">${item.inicio && item.fim ? `${formatarDataBR(item.inicio)} a ${formatarDataBR(item.fim)}` : 'A definir'}</td>
+          <td style="padding:6px 8px;border:1px solid #eee;text-align:center;">${dias ?? '—'}</td>
+          <td style="padding:6px 8px;border:1px solid #eee;">${item.responsavel || '—'}</td>
+          <td style="padding:6px 8px;border:1px solid #eee;">${item.status}</td>
+        </tr>`
     }).join('')
 
-    const calendarioSectionHtml = `
-      <div class="cal-section-title">
-        <span>DISTRIBUIÇÃO MENSAL (CALENDÁRIO 2027)</span>
-        <small>Contagens previstas por mês com base nos registros exibidos</small>
-      </div>
-      <div class="cal-grid">
-        ${calendarioCardsHtml}
-      </div>
-      <div class="footer-note">Âmbar Energia — Controle de Estoque e Inventário Geral</div>`
-
-    const PAGE1_SIZE = 18
-    const PAGE_SIZE = 26
-    const pages = []
-
-    if (linhasFormatadas.length <= PAGE1_SIZE) {
-      pages.push({ rows: linhasFormatadas, showResumo: true, showTotal: true })
-    } else {
-      pages.push({ rows: linhasFormatadas.slice(0, PAGE1_SIZE), showResumo: true, showTotal: false })
-      let offset = PAGE1_SIZE
-      while (offset < linhasFormatadas.length) {
-        const slice = linhasFormatadas.slice(offset, offset + PAGE_SIZE)
-        offset += PAGE_SIZE
-        pages.push({
-          rows: slice,
-          showResumo: false,
-          showTotal: offset >= linhasFormatadas.length,
-        })
-      }
-    }
-
-    const tablePagesHtml = pages.map((p) => {
-      const bodyRows = p.rows.map((r, i) => rowHtml(r, i)).join('')
-      return `
-      <div class="sheet sheet-break">
-        ${p.showResumo ? resumoExecutivoBlock : ''}
-        <table class="main">
-          <thead>${colsHead}</thead>
-          <tbody>
-            ${bodyRows}
-            ${p.showTotal ? totalRow : ''}
-          </tbody>
+    const html = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <title>Cronograma e Agendamento de Inventário Geral — 2027</title>
+        <style>
+          body { font-family: Inter, Arial, sans-serif; background: #fff; color: #111; padding: 24px; margin: 0; }
+          @page { size: landscape; margin: 12mm; }
+          .brand { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 2px solid #f58220; }
+          .brand h1 { font-size: 18px; margin: 0; color: #111; }
+          .brand p { font-size: 11px; color: #666; margin: 4px 0 0; }
+          .kpis { display: flex; gap: 12px; margin-bottom: 20px; }
+          .kpi { flex: 1; border: 1px solid #e5e5e5; border-radius: 8px; padding: 12px; text-align: center; }
+          .kpi-label { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #666; }
+          .kpi-value { font-size: 20px; font-weight: 800; margin-top: 4px; }
+          table { width: 100%; border-collapse: collapse; font-size: 11px; }
+          th { background: #f8f8f8; font-weight: 700; text-align: left; padding: 8px; border: 1px solid #eee; }
+          .footer { margin-top: 20px; font-size: 10px; color: #999; text-align: center; }
+        </style>
+      </head>
+      <body>
+        <div class="brand">
+          <div>
+            <h1>Cronograma e Agendamento de Inventário Geral — 2027</h1>
+            <p>Âmbar Energia · ${linhasAgendamento.length} unidades · Gerado em ${dataGeracao}</p>
+          </div>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><div class="kpi-label">Total Unidades</div><div class="kpi-value">${kpis.total}</div></div>
+          <div class="kpi"><div class="kpi-label">Agendados</div><div class="kpi-value" style="color:#3b82f6">${kpis.agendados}</div></div>
+          <div class="kpi"><div class="kpi-label">Pendente de Agendamento</div><div class="kpi-value" style="color:#f97316">${kpis.pendentes}</div></div>
+          <div class="kpi"><div class="kpi-label">Atrasados</div><div class="kpi-value" style="color:#ef4444">${kpis.atrasados}</div></div>
+          <div class="kpi"><div class="kpi-label">Em Andamento</div><div class="kpi-value" style="color:#f59e0b">${kpis.andamento}</div></div>
+          <div class="kpi"><div class="kpi-label">Concluídos</div><div class="kpi-value" style="color:#22c55e">${kpis.concluidos}</div></div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Empresa</th>
+              <th>Período</th>
+              <th>Duração</th>
+              <th>Responsável</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>${linhas}</tbody>
         </table>
-      </div>`
-    }).join('')
+        <div class="footer">Âmbar Energia — Cronograma e Agendamento de Inventário Geral</div>
+      </body>
+      </html>`
 
-    const html = `<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="utf-8" />
-  <title>Cronograma e Agendamento de Inventário Geral — 2027</title>
-  <style>
-    @page {
-      size: A4 landscape;
-      margin: 12mm 10mm 12mm 10mm;
-      @bottom-right {
-        content: "Página " counter(page) " de " counter(pages);
-        font-family: Inter, Arial, sans-serif;
-        font-size: 9px;
-        color: #64748b;
-      }
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-      color: #0f172a;
-      background: #ffffff;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-    }
-    table.report-frame {
-      width: 100%;
-      border-collapse: collapse;
-    }
-    table.report-frame > thead {
-      display: table-header-group;
-    }
-    table.report-frame > thead > tr > td,
-    table.report-frame > tbody > tr > td {
-      padding: 0;
-      border: none;
-      text-align: left;
-      vertical-align: top;
-    }
-    .sheet-break {
-      page-break-after: always;
-      break-after: page;
-    }
-    .brand-inner {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 10px;
-      padding-bottom: 8px;
-      border-bottom: 2px solid #f58220;
-    }
-    .brand-inner img {
-      height: 50px;
-      width: auto;
-      display: block;
-    }
-    .brand-inner .t {
-      font-size: 16px;
-      font-weight: 800;
-      color: #0f172a;
-      text-transform: uppercase;
-      letter-spacing: -0.01em;
-    }
-    .brand-inner .s {
-      margin-top: 2px;
-      font-size: 10.5px;
-      font-weight: 500;
-      color: #64748b;
-    }
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-    .kpi {
-      padding: 8px 10px;
-      border-radius: 6px;
-      color: #ffffff;
-      text-align: center;
-    }
-    .kpi-label { font-size: 8.5px; font-weight: 700; text-transform: uppercase; opacity: 0.95; }
-    .kpi-value { font-size: 16px; font-weight: 800; margin-top: 3px; font-variant-numeric: tabular-nums; }
-    .kpi-c0 { background: #0f2744; }
-    .kpi-c1 { background: #15803d; }
-    .kpi-c2 { background: #d97706; }
-    .kpi-c3 { background: #dc2626; }
-    .kpi-c4 { background: #0284c7; }
-    .kpi-c5 { background: #0f766e; }
-    .cobertura-box {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 7px 10px;
-      margin-bottom: 10px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      font-size: 10px;
-    }
-    .cobertura-label { white-space: nowrap; color: #1e293b; }
-    .cobertura-track {
-      flex: 1;
-      height: 8px;
-      background: #e2e8f0;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .cobertura-fill {
-      height: 100%;
-      background: #f58220;
-      border-radius: 999px;
-    }
-    table.main {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 9px;
-      border: 1px solid #94a3b8;
-    }
-    table.main thead th {
-      background: #f58220;
-      color: #ffffff;
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: 0.03em;
-      padding: 6px 6px;
-      text-align: center;
-      border-right: 1px solid rgba(255,255,255,0.25);
-    }
-    table.main thead th:last-child { border-right: none; }
-    table.main td {
-      padding: 4.5px 6px;
-      border-bottom: 1px solid #e2e8f0;
-      border-right: 1px solid #e2e8f0;
-      color: #0f172a;
-    }
-    table.main td:last-child { border-right: none; }
-    .td-left { text-align: left; font-weight: 600; }
-    .td-center { text-align: center; }
-    .td-mono { font-variant-numeric: tabular-nums; }
-    .td-muted { color: #9a3412; font-style: italic; }
-    .badge {
-      display: inline-block;
-      padding: 2px 7px;
-      border-radius: 999px;
-      border: 1px solid;
-      font-size: 7.5px;
-      font-weight: 700;
-    }
-    tr.total-row td {
-      background: #f58220;
-      color: #ffffff;
-      font-weight: 800;
-      padding: 6px 6px;
-      border-top: 2px solid #e06b10;
-      border-right: 1px solid rgba(255,255,255,0.25);
-      text-align: center;
-    }
-    tr.total-row td:last-child { border-right: none; }
-    .cal-section-title {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #fff7ed;
-      border: 1px solid #fdba74;
-      border-left: 4px solid #f58220;
-      border-radius: 6px;
-      padding: 6px 10px;
-      margin-bottom: 8px;
-    }
-    .cal-section-title span {
-      font-size: 11px;
-      font-weight: 800;
-      color: #9a3412;
-      letter-spacing: 0.03em;
-    }
-    .cal-section-title small {
-      font-size: 9px;
-      color: #64748b;
-    }
-    .cal-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 7px;
-    }
-    .cal-card {
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      padding: 6px 8px;
-      background: #ffffff;
-      min-height: 92px;
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }
-    .cal-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 4px;
-      margin-bottom: 5px;
-      border-bottom: 1.5px solid #f58220;
-      font-size: 9px;
-      font-weight: 800;
-      text-transform: uppercase;
-      color: #9a3412;
-    }
-    .cal-count {
-      background: #ffedd5;
-      color: #c2410c;
-      padding: 1px 6px;
-      border-radius: 999px;
-      font-size: 8.5px;
-    }
-    .cal-item {
-      border: 1px solid #e2e8f0;
-      background: #f8fafc;
-      border-radius: 4px;
-      padding: 3px 6px;
-      margin-bottom: 4px;
-    }
-    .cal-emp {
-      font-size: 8.5px;
-      font-weight: 700;
-      color: #0f172a;
-    }
-    .cal-sub {
-      font-size: 7.5px;
-      color: #475569;
-    }
-    .cal-empty {
-      font-size: 8px;
-      color: #94a3b8;
-      font-style: italic;
-      text-align: center;
-      padding-top: 18px;
-    }
-    .footer-note {
-      margin-top: 8px;
-      font-size: 9px;
-      color: #64748b;
-    }
-    @media print {
-      body { background: #fff; }
-      .sheet-break { page-break-after: always; break-after: page; }
-    }
-  </style>
-</head>
-<body>
-  <table class="report-frame">
-    <thead>
-      <tr>
-        <td>${brandHead}</td>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>
-          ${tablePagesHtml}
-          <div class="sheet">
-            ${calendarioSectionHtml}
-          </div>
-        </td>
-      </tr>
-    </tbody>
-  </table>
-</body>
-</html>`
-
-    const openPdf = () => {
-      try {
-        const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
-        const url = URL.createObjectURL(blob)
-        const win = window.open(url, '_blank')
-        if (win) {
-          win.onload = () => {
-            setTimeout(() => {
-              win.focus()
-              win.print()
-            }, 400)
-          }
-          setTimeout(() => URL.revokeObjectURL(url), 60_000)
-          return true
-        }
-        URL.revokeObjectURL(url)
-      } catch (_) { /* continua */ }
-
-      try {
-        const iframe = document.createElement('iframe')
-        iframe.setAttribute('title', 'Exportar PDF Agendamento')
-        iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;'
-        document.body.appendChild(iframe)
-        const doc = iframe.contentWindow?.document
-        if (!doc) {
-          document.body.removeChild(iframe)
-          return false
-        }
-        doc.open()
-        doc.write(html)
-        doc.close()
-        setTimeout(() => {
-          try {
-            iframe.contentWindow?.focus()
-            iframe.contentWindow?.print()
-          } finally {
-            setTimeout(() => {
-              if (iframe.parentNode) document.body.removeChild(iframe)
-            }, 1500)
-          }
-        }, 500)
-        return true
-      } catch (_) {
-        return false
-      }
-    }
-
-    if (!openPdf()) {
-      alert('Não foi possível abrir o PDF. Permita pop-ups para este site e tente novamente.')
+    const win = window.open('', '_blank')
+    if (win) {
+      win.document.write(html)
+      win.document.close()
+      win.focus()
+      setTimeout(() => win.print(), 400)
     }
   }
 
@@ -3679,34 +3255,7 @@ function AgendamentoInventarios() {
         <div className="text-center text-xs text-zinc-500 py-4">Carregando agendamentos...</div>
       )}
 
-{/* KPIs (Cards primeiro) */}
-<div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        {[
-          { key: 'TODOS', label: 'Total Unidades', sub: 'Escopo anual', value: kpis.total, color: '#ffffff' },
-          { key: 'Agendado', label: 'Agendados', sub: 'Janela definida', value: kpis.agendados, color: '#60a5fa' },
-          { key: 'Agendamento Pendente', label: 'Pendente de Agendamento', sub: 'Sem data', value: kpis.pendentes, color: '#fb923c' },
-          { key: 'Atrasado', label: 'Atrasados', sub: 'Prazo vencido', value: kpis.atrasados, color: '#f87171' },
-          { key: 'Em Andamento', label: 'Em Andamento', sub: 'Em contagem', value: kpis.andamento, color: '#fbbf24' },
-          { key: 'Concluído', label: 'Concluídos', sub: 'Encerrados', value: kpis.concluidos, color: '#34d399' },
-        ].map(k => (
-            <button
-              key={k.key}
-              onClick={() => setFiltroStatus(prev => prev === k.key ? 'TODOS' : k.key)}
-              className={`text-left rounded-xl p-3.5 transition-all border relative overflow-hidden bg-[#0c0c0c] ${
-                filtroStatus === k.key ? 'border-accent shadow-[0_0_15px_rgba(245,130,32,0.2)]' : 'border-[#2A2A2A] hover:border-[#3d3d3d]'
-              }`}
-            >
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#8c9ba5]">{k.label}</div>
-              <div className="font-mono text-2xl font-black mt-1" style={{ color: k.color }}>{k.value}</div>
-              <div className="text-[10px] text-[#666] mt-0.5">{k.sub}</div>
-            </button>
-          ))}
-      </div>
-
-      {/* Linha divisória entre cards e filtros */}
-      <div className="border-t border-[#2A2A2A]" />
-
-      {/* Filtros (abaixo da linha, acima da tabela) */}
+      {/* Filtros */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           <div className="relative w-full sm:w-72">
@@ -3745,6 +3294,30 @@ function AgendamentoInventarios() {
         <div className="text-[11px] font-mono text-[#8c9ba5]">
           Exibindo {filtrados.length} de {linhasAgendamento.length} unidades
         </div>
+      </div>
+
+      {/* Linha divisória entre filtros e cards */}
+      <div className="border-t border-[#2A2A2A]" />
+
+      {/* KPIs */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        {[
+          { key: 'TODOS', label: 'Total Unidades', sub: 'Escopo anual', value: kpis.total, color: '#ffffff' },
+          { key: 'Agendado', label: 'Agendados', sub: 'Janela definida', value: kpis.agendados, color: '#60a5fa' },
+          { key: 'Agendamento Pendente', label: 'Pendente de Agendamento', sub: 'Sem data', value: kpis.pendentes, color: '#fb923c' },
+          { key: 'Atrasado', label: 'Atrasados', sub: 'Prazo vencido', value: kpis.atrasados, color: '#f87171' },
+          { key: 'Em Andamento', label: 'Em Andamento', sub: 'Em contagem', value: kpis.andamento, color: '#fbbf24' },
+          { key: 'Concluído', label: 'Concluídos', sub: 'Encerrados', value: kpis.concluidos, color: '#34d399' },
+        ].map(k => (
+            <button
+              key={k.key}
+              className="text-left rounded-xl p-3.5 transition-all border relative overflow-hidden bg-[#0c0c0c] border-[#2A2A2A]"
+            >
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#8c9ba5]">{k.label}</div>
+              <div className="font-mono text-2xl font-black mt-1" style={{ color: k.color }}>{k.value}</div>
+              <div className="text-[10px] text-[#666] mt-0.5">{k.sub}</div>
+            </button>
+          ))}
       </div>
 
       {/* Conteúdo */}
