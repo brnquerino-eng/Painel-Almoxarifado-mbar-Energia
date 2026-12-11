@@ -15,6 +15,8 @@ import { consultarFluxos } from '../utils/fluxosAnalytics';
 import { consultarClassificacoes } from '../utils/classificacoesAnalytics';
 import { consultarInventarios } from '../utils/inventarioAnalytics';
 import { consultarEmpresasRegioes } from '../utils/consultasEmpresasRegioes';
+import { interpretarComIA } from '../utils/interpretadorIA';
+import { executarPlanoIA } from '../utils/executarPlanoIA';
 
 // Ícone Scanner 3D animado (adaptado ao tema Âmbar)
 function Scanner3DIcon({
@@ -526,9 +528,25 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
       const normalizada = query.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
       const foraEscopo = /\b(giro|cobertura|parad\w*|duplicad\w*|minim\w*|maxim\w*|familia|aplicacao|localizacao|pedido\w*|requisic\w*)\b/.test(normalizada);
       // Prioriza classificacoes; depois fluxos; depois consultas de saldo.
-      const resultadoInventario = consultarInventarios(inventarioData, query, contextoConsultaRef.current);
+      // A IA interpreta. Somente planos suportados são executados no motor determinístico.
+      // Se a API falhar, preservamos o comportamento local já validado.
+      const usarIA = /\b(unidade|unidades|empresa|empresas|usina|usinas|regiao|regioes|cuiaba|candiota)\b/.test(normalizada);
+      const interpretacao = usarIA ? await interpretarComIA(query, data, inventarioData, contextoConsultaRef.current) : {ok:false};
+      if (versao !== consultaVersaoRef.current) return;
+      let resultadoIA = null;
+      if (interpretacao.ok) {
+        const plano = interpretacao.plano;
+        if (plano.operacao === 'nao_suportado' || plano.indicador === 'nao_suportado') {
+          resultadoIA = { ok:false, texto:plano.esclarecimento || 'Não consegui interpretar esta pergunta com segurança.' };
+        } else {
+          resultadoIA = executarPlanoIA(plano, data, contextoConsultaRef.current);
+          // Plano não implementado: preservar motores locais já validados.
+          if (!resultadoIA) resultadoIA = null;
+        }
+      }
+      const resultadoInventario = resultadoIA ? null : consultarInventarios(inventarioData, query, contextoConsultaRef.current);
       const resultadoEmpresas = resultadoInventario ? null : consultarEmpresasRegioes(data, query, contextoConsultaRef.current);
-      const resultado = resultadoInventario || resultadoEmpresas || (foraEscopo
+      const resultado = resultadoIA || resultadoInventario || resultadoEmpresas || (foraEscopo
         ? {ok:false,texto:'Essa análise ainda não está habilitada no motor local. Não vou apresentar números sem uma regra validada.'}
         : consultarClassificacoes(data,query,contextoConsultaRef.current)
           || consultarFluxos(data,query,contextoConsultaRef.current)
@@ -540,7 +558,7 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
         id:novoId(),sender:'bot',text:resultado.texto,
         auditoria:resultado.ok?resultado.auditoria:null,
         timestamp:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),
-        badge:resultado.ok?'Motor Analítico • Memória Local':'Consulta não concluída'
+        badge:resultado.ok?(interpretacao.ok?'IA + Motor Analítico • Memória Local':'Motor Analítico • Memória Local'):'Consulta não concluída'
       }]);
     } catch (err) {
       console.error('Falha no motor analítico:',err);

@@ -1,0 +1,65 @@
+// src/utils/executarPlanoIA.js
+// Executa apenas planos de saldo mensal, com filtros explícitos e dados locais.
+// Outros indicadores permanecem nos motores já validados.
+import { criarCatalogoInteligente } from './catalogoInteligente';
+
+const num = v => { const n=Number(v);return Number.isFinite(n)?n:0; };
+const moeda = v => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v);
+const pct = v => Number.isFinite(v) ? `${v.toFixed(2).replace('.',',')}%` : 'Não aplicável';
+const inteiro = v => new Intl.NumberFormat('pt-BR').format(v);
+const norm = v => String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
+const tabela = (col,rows) => `| ${col.join(' | ')} |\n| ${col.map(()=>':---').join(' | ')} |\n${rows.map(row=>`| ${row.map(x=>String(x??'').replace(/\|/g,'/')).join(' | ')} |`).join('\n')}`;
+const periodoTexto = p => `${String(p.mes).padStart(2,'0')}/${p.ano}`;
+export function executarPlanoIA(plano, estoqueData, contexto={}) {
+  if (!plano || plano.base!=='estoque' || plano.indicador!=='valor_estoque') return null;
+  if (!['total','comparar','ranking'].includes(plano.operacao)) return null;
+  if (!Array.isArray(plano.periodos) || plano.periodos.length!==1) return null;
+  const p=plano.periodos[0];
+  if(!Number.isInteger(p?.ano)||!Number.isInteger(p?.mes)||p.mes<1||p.mes>12)return null;
+  const catalogo=criarCatalogoInteligente(estoqueData);
+  if(!catalogo.periodos.some(x=>x.ano===p.ano&&x.mes===p.mes))return {ok:false,texto:`Fechamento ${periodoTexto(p)} indisponível.`};
+  if(!Array.isArray(plano.empresas)||!Array.isArray(plano.regioes)||
+    !plano.empresas.every(x=>catalogo.empresas.includes(x))||!plano.regioes.every(x=>catalogo.regioes.includes(x)))return {ok:false,texto:'Empresa ou região não encontrada no catálogo autorizado.'};
+  const rows=estoqueData.filter(r=>Number(r.ano_referencia)===p.ano&&Number(r.mes_referencia)===p.mes);
+  const filtrados=rows.filter(r=>{
+    const u=norm(r.unidade_almoxarifado);
+    if(plano.escopo==='ativas'&&u.includes('GERENCIAL'))return false;
+    if(plano.escopo==='gerenciais'&&!u.includes('GERENCIAL'))return false;
+    if(plano.empresas.length&&!plano.empresas.some(x=>norm(x)===u))return false;
+    if(plano.regioes.length&&!plano.regioes.some(x=>norm(x)===norm(r['Região']??r.regiao)))return false;
+    return true;
+  });
+  const porRegiao=plano.regioes.length>0 && !plano.empresas.length;
+  const grupos=new Map();
+  for(const r of filtrados){
+    const nome=String(porRegiao?(r['Região']??r.regiao??''):r.unidade_almoxarifado??'').trim();
+    if(!nome)continue;
+    const key=norm(nome);const item=grupos.get(key)||{nome,valor:0};
+    item.valor+=num(r.valor_saldo_atual);grupos.set(key,item);
+  }
+  const lista=[...grupos.values()].sort((a,b)=>b.valor-a.valor);
+  const total=filtrados.reduce((s,r)=>s+num(r.valor_saldo_atual),0);
+  const contextoNovo={...contexto,periodos:[p],empresas:plano.empresas,regioes:plano.regioes,escopo:plano.escopo==='todos'?null:plano.escopo};
+  const auditoria={fonte:'Memória autorizada do painel',interpretacao:'IA validada',periodo:p,empresas:plano.empresas,regioes:plano.regioes,registros:filtrados.length,operacao:plano.operacao};
+  if(!lista.length)return {ok:false,texto:'Nenhum registro encontrado para os filtros informados.'};
+  if(plano.operacao==='comparar' && lista.length<2)return {ok:false,texto:'Não existem duas unidades ou regiões distintas para realizar a comparação.'};
+  let texto;
+  if(plano.operacao==='ranking'){
+    const limite=Math.max(1,Math.min(50,plano.limite));const top=lista.slice(0,limite);
+    const soma=top.reduce((s,x)=>s+x.valor,0);
+    texto=`### ${top.length===1?'Maior estoque':`Ranking das ${top.length} maiores ${porRegiao?'regiões':'unidades'}`} | ${periodoTexto(p)}\n\n`+
+      tabela(['#',porRegiao?'Região':'Unidade','Valor','Participação'],top.map((x,i)=>[i+1,x.nome,moeda(x.valor),pct(total?100*x.valor/total:NaN)]))+
+      `\n\n- **Soma do ranking:** ${moeda(soma)}.\n- **Participação no recorte:** ${pct(total?100*soma/total:NaN)}.\n- **Estoque total do recorte (referência):** ${moeda(total)}.`;
+  }else if(plano.operacao==='comparar'){
+    const maior=lista[0],menor=lista.at(-1),diferenca=maior.valor-menor.valor;
+    texto=`### Comparação de estoque | ${periodoTexto(p)}\n\n`+
+      tabela([porRegiao?'Região':'Unidade','Valor','Participação'],lista.map(x=>[x.nome,moeda(x.valor),pct(total?100*x.valor/total:NaN)]))+
+      `\n\n- **Maior estoque:** ${maior.nome}.\n- **Diferença financeira (maior - menor):** ${moeda(diferenca)}.\n`+
+      `- **Diferença percentual sobre o menor:** ${menor.valor? pct(100*diferenca/menor.valor):'Não aplicável (base zero)'}.\n- **Total combinado:** ${moeda(total)}.`;
+  }else{
+    texto=`### Estoque por ${porRegiao?'região':'unidade'} | ${periodoTexto(p)}\n\n`+
+      tabela([porRegiao?'Região':'Unidade','Valor'],lista.map(x=>[x.nome,moeda(x.valor)]))+
+      `\n\n- **Total consolidado:** ${moeda(total)}.\n- **Registros considerados:** ${inteiro(filtrados.length)}.`;
+  }
+  return {ok:true,texto,contexto:contextoNovo,auditoria};
+}
