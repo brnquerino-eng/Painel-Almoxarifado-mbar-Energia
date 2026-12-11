@@ -6,6 +6,7 @@ import * as XLSX from 'xlsx'
 import pptxgen from 'pptxgenjs'
 
 import { fmtBRL, fmtInt, isRotativo } from '../utils/format'
+import { chaveInventario, rotuloInventario } from '../utils/inventarioChaves'
 import { FullScreenPortal } from './FullScreenPortal.jsx'
 import { CyberMultiSelect } from './CyberMultiSelect.jsx'
 
@@ -350,29 +351,32 @@ export default function PainelInventarios({ data = [] }) {
       qtdPerdas: 0, valPerdas: 0, diffLiquida: 0, acuraciaItens: 100, acuraciaValor: 100, acuraciaLiquida: 100, qtdeLocaisEstoque: 0, locaisContados: 0
     }
 
-    const uniqueInvs = new Set(dfInv.map((r) => r.id_inventario))
+    // Cada inventario e identificado por EMPRESA + ID, nao apenas pelo ID.
+    const inventariosPorChave = new Map()
+    for (const row of dfInv) {
+      const chave = chaveInventario(row)
+      if (!chave) continue
+      if (!inventariosPorChave.has(chave)) inventariosPorChave.set(chave, [])
+      inventariosPorChave.get(chave).push(row)
+    }
+    const uniqueInvs = new Set(inventariosPorChave.keys())
     let invsRotativos = 0, invsGeral = 0
-    for (const invId of uniqueInvs) {
-      const tipos = [...new Set(dfInv.filter((r) => r.id_inventario === invId).map((r) => r.tipo_inventario))]
-      if (tipos.some(isRotativo)) invsRotativos++
+    let finalizadosCount = 0, rotativosFinalizadosCount = 0, geralFinalizadosCount = 0
+    const idsPendentes = []
+    for (const rows of inventariosPorChave.values()) {
+      const rotativo = rows.some(r => isRotativo(r.tipo_inventario))
+      const encerrado = rows.some(r => r.data_fim && !['none', 'null', 'undefined'].includes(String(r.data_fim).trim().toLowerCase()))
+      if (rotativo) invsRotativos++
       else invsGeral++
+      if (encerrado) {
+        finalizadosCount++
+        if (rotativo) rotativosFinalizadosCount++
+        else geralFinalizadosCount++
+      } else {
+        idsPendentes.push(rotuloInventario(rows[0]))
+      }
     }
-
-    const invsFinalizadosSet = new Set(
-      dfInv.filter(r => r.data_fim && String(r.data_fim).trim() !== '' && String(r.data_fim).toLowerCase() !== 'none' && String(r.data_fim).toLowerCase() !== 'null')
-         .map(r => r.id_inventario)
-    )
-
-    const idsPendentes = [...uniqueInvs].filter(id => !invsFinalizadosSet.has(id)).map(limparId).sort((a, b) => Number(a) - Number(b))
-
-    let finalizadosCount = invsFinalizadosSet.size
-    let rotativosFinalizadosCount = 0
-    let geralFinalizadosCount = 0
-    for (const invId of invsFinalizadosSet) {
-      const tipos = [...new Set(dfInv.filter((r) => r.id_inventario === invId).map((r) => r.tipo_inventario))]
-      if (tipos.some(isRotativo)) rotativosFinalizadosCount++
-      else geralFinalizadosCount++
-    }
+    idsPendentes.sort((a, b) => a.localeCompare(b, 'pt-BR'))
 
     const totalLinhas = dfInv.length
     const skusUnicos = new Set(dfInv.map((r) => r.codigo_produto).filter(Boolean)).size
@@ -402,7 +406,7 @@ export default function PainelInventarios({ data = [] }) {
     });
     
     const itensDivergentes = rowsDivergentes.length
-    const idsComDivergencia = [...new Set(rowsDivergentes.map(r => limparId(r.id_inventario)))].sort((a, b) => Number(a) - Number(b))
+    const idsComDivergencia = [...new Map(rowsDivergentes.filter(r => chaveInventario(r)).map(r => [chaveInventario(r), rotuloInventario(r)])).values()].sort((a, b) => a.localeCompare(b, 'pt-BR'))
 
     const getQtdDiv = (r) => r.diferenca_consolidada ?? r.diferenca_qtd ?? r.qtd_diferenca ?? r.diff_qtd ?? 0;
     const getValDiv = (r) => r.diferenca_val ?? r.val_diferenca ?? r.diff_val ?? 0;
