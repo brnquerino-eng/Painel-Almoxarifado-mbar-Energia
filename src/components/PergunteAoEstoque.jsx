@@ -14,6 +14,7 @@ import { executarConsultaEstoque } from '../utils/executarConsultaEstoque';
 import { consultarFluxos } from '../utils/fluxosAnalytics';
 import { consultarClassificacoes } from '../utils/classificacoesAnalytics';
 import { consultarInventarios } from '../utils/inventarioAnalytics';
+import { consultarEmpresasRegioes } from '../utils/consultasEmpresasRegioes';
 
 // Ícone Scanner 3D animado (adaptado ao tema Âmbar)
 function Scanner3DIcon({
@@ -496,6 +497,8 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
   const chatEndRef = useRef(null);
   const contextoConsultaRef = useRef({});
   const nextIdRef = useRef(2);
+  const consultaVersaoRef = useRef(0);
+  const enviandoRef = useRef(false);
   const novoId = () => nextIdRef.current++;
 
   const hasUserMessages = messages.some(m => m.sender === 'user');
@@ -511,20 +514,27 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
 
   const handleSend = async (textToSend) => {
     const query = String(textToSend ?? input).trim();
-    if (!query || isLoading || loading || (!data?.length && !inventarioData?.length)) return;
+    if (!query || enviandoRef.current || isLoading || loading || (!data?.length && !inventarioData?.length)) return;
+    enviandoRef.current = true;
+    const versao = ++consultaVersaoRef.current;
+    const inicio = performance.now();
     setShowSuggestions(false);
     setMessages(prev => [...prev, {id:novoId(),sender:'user',text:query,timestamp:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}]);
     setInput(''); setIsLoading(true);
+    await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
     try {
       const normalizada = query.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
       const foraEscopo = /\b(giro|cobertura|parad\w*|duplicad\w*|minim\w*|maxim\w*|familia|aplicacao|localizacao|pedido\w*|requisic\w*)\b/.test(normalizada);
       // Prioriza classificacoes; depois fluxos; depois consultas de saldo.
       const resultadoInventario = consultarInventarios(inventarioData, query, contextoConsultaRef.current);
-      const resultado = resultadoInventario || (foraEscopo
+      const resultadoEmpresas = resultadoInventario ? null : consultarEmpresasRegioes(data, query, contextoConsultaRef.current);
+      const resultado = resultadoInventario || resultadoEmpresas || (foraEscopo
         ? {ok:false,texto:'Essa análise ainda não está habilitada no motor local. Não vou apresentar números sem uma regra validada.'}
         : consultarClassificacoes(data,query,contextoConsultaRef.current)
           || consultarFluxos(data,query,contextoConsultaRef.current)
           || executarConsultaEstoque(data,query,contextoConsultaRef.current));
+      await new Promise(resolve => setTimeout(resolve, Math.max(0, 1400 - (performance.now() - inicio))));
+      if (versao !== consultaVersaoRef.current) return;
       if (resultado.ok) contextoConsultaRef.current = resultado.contexto;
       setMessages(prev => [...prev, {
         id:novoId(),sender:'bot',text:resultado.texto,
@@ -534,8 +544,10 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
       }]);
     } catch (err) {
       console.error('Falha no motor analítico:',err);
+      await new Promise(resolve => setTimeout(resolve, Math.max(0, 1400 - (performance.now() - inicio))));
+      if (versao !== consultaVersaoRef.current) return;
       setMessages(prev => [...prev, {id:novoId(),sender:'bot',text:'⚠️ Não foi possível concluir a consulta. Nenhum valor foi estimado.',badge:'Aviso',timestamp:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}]);
-    } finally { setIsLoading(false); }
+    } finally { if (versao === consultaVersaoRef.current) { enviandoRef.current = false; setIsLoading(false); } }
   };
 
   const handleKeyDown = (e) => {
@@ -546,6 +558,9 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
   };
 
   const handleClearChat = () => {
+    consultaVersaoRef.current++;
+    enviandoRef.current = false;
+    setIsLoading(false);
     contextoConsultaRef.current = {};
     setVisibleSqlId(null);
     setMessages([
@@ -707,7 +722,7 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
               <Scanner3DIcon size={36} isProcessing={true} />
             </div>
             <div className="flex items-center gap-2 text-sm text-[#8c9ba5] py-2">
-              <span>Trabalhando nisso...</span>
+              <span role="status" aria-live="polite">Analisando os dados do estoque...</span>
             </div>
           </div>
         )}
