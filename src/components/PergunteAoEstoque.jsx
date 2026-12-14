@@ -19,6 +19,7 @@ import { interpretarComIA } from '../utils/interpretadorIA';
 import { executarPlanoIA } from '../utils/executarPlanoIA';
 import { atualizarContexto } from '../utils/contextoConversacional';
 import { continuarComparacao } from '../utils/continuidadeComparacao';
+import { validarIntencaoIA } from '../utils/validadorPlanoIA';
 
 // Ícone Scanner 3D animado (adaptado ao tema Âmbar)
 function Scanner3DIcon({
@@ -541,8 +542,9 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
         : await interpretarComIA(query, data, inventarioData, contextoConsultaRef.current);
       if (versao !== consultaVersaoRef.current) return;
       let resultadoIA = null;
-      if (interpretacao.ok) {
-        const plano = interpretacao.plano;
+      const validacaoIA = interpretacao.ok ? validarIntencaoIA(interpretacao.plano, query, data, contextoConsultaRef.current) : {ok:false};
+      if (validacaoIA.ok) {
+        const plano = validacaoIA.plano;
         if (plano.operacao === 'nao_suportado' || plano.indicador === 'nao_suportado') {
           // Plano inconclusivo: motor local tenta a consulta, sem inventar dados.
           resultadoIA = null;
@@ -563,7 +565,7 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
       if (versao !== consultaVersaoRef.current) return;
       if (resultado.ok) {
         contextoConsultaRef.current = atualizarContexto(
-          contextoConsultaRef.current, resultado, resultadoIA?.ok ? interpretacao.plano : null
+          contextoConsultaRef.current, resultado, resultadoIA?.ok && validacaoIA.ok ? validacaoIA.plano : null
         );
       }
       setMessages(prev => [...prev, {
