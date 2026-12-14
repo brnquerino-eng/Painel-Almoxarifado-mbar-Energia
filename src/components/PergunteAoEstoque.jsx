@@ -18,6 +18,7 @@ import { consultarEmpresasRegioes } from '../utils/consultasEmpresasRegioes';
 import { interpretarComIA } from '../utils/interpretadorIA';
 import { executarPlanoIA } from '../utils/executarPlanoIA';
 import { atualizarContexto } from '../utils/contextoConversacional';
+import { continuarComparacao } from '../utils/continuidadeComparacao';
 
 // Ícone Scanner 3D animado (adaptado ao tema Âmbar)
 function Scanner3DIcon({
@@ -532,12 +533,12 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
       // A IA interpreta. Somente planos suportados são executados no motor determinístico.
       // Se a API falhar, preservamos o comportamento local já validado.
       // A IA interpreta todas as perguntas; se falhar, os motores locais continuam disponíveis.
-      const ajusteDeEscopo = /\b(ativas|ativa|gerenciais|gerencial|sem gerenciais)\b/.test(normalizada)
-        && !/\b(compare|comparar|consumo|compras|inventario|ranking|maior|menor)\b/.test(normalizada)
-        && contextoConsultaRef.current.operacao === 'comparar'
-        && contextoConsultaRef.current.periodos?.length === 2;
-      // Continuidade simples usa o contexto local sem aguardar uma API instável.
-      const interpretacao = ajusteDeEscopo ? {ok:false} : await interpretarComIA(query, data, inventarioData, contextoConsultaRef.current);
+      // Uma pergunta que altera apenas o escopo reutiliza a comparação anterior.
+      // Não chama Groq/Gemini quando o motor local já consegue continuar.
+      const resultadoContinuidade = continuarComparacao(query, contextoConsultaRef.current, data);
+      const interpretacao = resultadoContinuidade
+        ? { ok: false }
+        : await interpretarComIA(query, data, inventarioData, contextoConsultaRef.current);
       if (versao !== consultaVersaoRef.current) return;
       let resultadoIA = null;
       if (interpretacao.ok) {
@@ -551,9 +552,9 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
           if (!resultadoIA) resultadoIA = null;
         }
       }
-      const resultadoInventario = resultadoIA ? null : consultarInventarios(inventarioData, query, contextoConsultaRef.current);
-      const resultadoEmpresas = resultadoInventario ? null : consultarEmpresasRegioes(data, query, contextoConsultaRef.current);
-      const resultado = resultadoIA || resultadoInventario || resultadoEmpresas || (foraEscopo
+      const resultadoInventario = (resultadoContinuidade || resultadoIA) ? null : consultarInventarios(inventarioData, query, contextoConsultaRef.current);
+      const resultadoEmpresas = (resultadoContinuidade || resultadoInventario) ? null : consultarEmpresasRegioes(data, query, contextoConsultaRef.current);
+      const resultado = resultadoContinuidade || resultadoIA || resultadoInventario || resultadoEmpresas || (foraEscopo
         ? {ok:false,texto:'Essa análise ainda não está habilitada no motor local. Não vou apresentar números sem uma regra validada.'}
         : consultarClassificacoes(data,query,contextoConsultaRef.current)
           || consultarFluxos(data,query,contextoConsultaRef.current)
