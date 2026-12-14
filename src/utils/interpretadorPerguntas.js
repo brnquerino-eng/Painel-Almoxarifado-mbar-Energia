@@ -10,7 +10,32 @@ const anterior = ({ano, mes}) => mes === 1 ? {ano:ano-1, mes:12} : {ano, mes:mes
 export function interpretarPergunta(pergunta, contexto = {}, ultimoDisponivel = null) {
   const texto = normalizar(pergunta).trim();
   if (!texto) return { ok:false, motivo:'Digite uma pergunta.' };
-  const anoExplicito = texto.match(/\b(20\d{2})\b/);
+  // Captura pares mês/ano, inclusive o MESMO mês em anos diferentes.
+ const pares = [...texto.matchAll(/\b(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\s+(?:de\s+)?(20\d{2})\b/g)]
+   .map(m => ({mes:mesNumero(m[1]),ano:Number(m[2])}));
+ const barras = [...texto.matchAll(/\b(0?[1-9]|1[0-2])\s*\/\s*(20\d{2})\b/g)]
+   .map(m => ({mes:Number(m[1]),ano:Number(m[2])}));
+ const explicitos = [...new Map([...pares,...barras].map(p=>[`${p.ano}-${p.mes}`,p])).values()];
+ const perguntaTemporal = /\b(qual mes|que mes|maior estoque|menor estoque|maior valor|menor valor|media mensal|evolucao mensal)\b/.test(texto);
+ const anoIsolado = texto.match(/\b(20\d{2})\b/);
+ if (perguntaTemporal && anoIsolado && !explicitos.length) {
+   return {ok:true,operacao:'analiseTemporal',ano:Number(anoIsolado[1]),
+     tipo:/\b(menor)\b/.test(texto)?'menor':/\b(media)\b/.test(texto)?'media':/\b(evolucao)\b/.test(texto)?'evolucao':'maior',
+     contexto:{...contexto}};
+ }
+ if (explicitos.length === 2 && /\b(compare|comparar|comparacao|e\s+novembro|versus)\b/.test(texto)) {
+   const ordenados=explicitos.sort((a,b)=>a.ano-b.ano||a.mes-b.mes);
+   return {ok:true,operacao:'compararFechamentos',periodos:ordenados,
+     filtros:{escopo:contexto.escopo||null,tipos:contexto.tipos||[]},
+     contexto:{...contexto,periodos:ordenados}};
+ }
+ if (/\b(compare|comparar)\b/.test(texto) && explicitos.length===1 && contexto.periodos?.length===1) {
+   const ps=[contexto.periodos[0],explicitos[0]].sort((a,b)=>a.ano-b.ano||a.mes-b.mes);
+   if (ps[0].ano!==ps[1].ano||ps[0].mes!==ps[1].mes)
+     return {ok:true,operacao:'compararFechamentos',periodos:ps,
+       filtros:{escopo:contexto.escopo||null,tipos:contexto.tipos||[]},contexto:{...contexto,periodos:ps}};
+ }
+ const anoExplicito = texto.match(/\b(20\d{2})\b/);
   const ano = anoExplicito ? Number(anoExplicito[1]) : (contexto.periodos?.at(-1)?.ano || ultimoDisponivel?.ano);
   const periodos = [];
   const adicionar = (mes, anoPeriodo = ano) => {

@@ -1,3 +1,4 @@
+import { analisarFechamentos } from './analiseTemporalEstoque';
 // src/utils/executarPlanoIA.js
 // Executa apenas planos de saldo mensal, com filtros explícitos e dados locais.
 // Outros indicadores permanecem nos motores já validados.
@@ -12,7 +13,20 @@ const tabela = (col,rows) => `| ${col.join(' | ')} |\n| ${col.map(()=>':---').jo
 const periodoTexto = p => `${String(p.mes).padStart(2,'0')}/${p.ano}`;
 export function executarPlanoIA(plano, estoqueData, contexto={}) {
   if (!plano || plano.base!=='estoque' || plano.indicador!=='valor_estoque') return null;
-  if (!['total','comparar','ranking'].includes(plano.operacao)) return null;
+  const catalogoTemporal = criarCatalogoInteligente(estoqueData);
+ const ps = Array.isArray(plano.periodos) ? plano.periodos : [];
+ const anoReferencia = Number(plano.ano_referencia);
+ const periodosAno = Number.isInteger(anoReferencia) ? catalogoTemporal.periodos.filter(p => p.ano === anoReferencia) : [];
+ const periodosResolvidos = ps.length ? ps : periodosAno;
+ const operacaoTemporal = plano.operacao === 'ranking_temporal' || plano.operacao === 'media' || plano.operacao === 'evolucao' || (plano.operacao === 'comparar' && periodosResolvidos.length === 2);
+ if (operacaoTemporal) {
+   return analisarFechamentos(estoqueData, periodosResolvidos, {
+     escopo: plano.escopo === 'todos' ? null : plano.escopo,
+     empresas: plano.empresas || [], regioes: plano.regioes || [],
+     ordem: plano.ordem || 'maior',
+   }, plano.operacao, plano.limite || 12);
+ }
+ if (!['total','comparar','ranking'].includes(plano.operacao)) return null;
   if (!Array.isArray(plano.periodos) || plano.periodos.length!==1) return null;
   const p=plano.periodos[0];
   if(!Number.isInteger(p?.ano)||!Number.isInteger(p?.mes)||p.mes<1||p.mes>12)return null;

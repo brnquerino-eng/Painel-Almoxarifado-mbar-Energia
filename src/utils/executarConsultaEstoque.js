@@ -1,3 +1,4 @@
+import { analisarFechamentos } from './analiseTemporalEstoque';
 // Ponte entre o interpretador e os calculos locais.
 // Importar no componente PergunteAoEstoque.
 import { prepararEstoque, ultimoPeriodo, resumoFechamento, compararFechamentos, rankingUnidades } from './estoqueAnalytics'
@@ -15,6 +16,12 @@ export function executarConsultaEstoque(dados, pergunta, contexto = {}) {
   const preparados = prepararEstoque(dados)
   const plano = interpretarPergunta(pergunta, contexto, ultimoPeriodo(preparados))
   if (!plano.ok) return { ok: false, texto: plano.motivo, contexto }
+  if (plano.operacao === 'analiseTemporal') {
+    const ps = [...new Set(preparados.filter(r => Number(r.ano_referencia) === plano.ano).map(r => Number(r.mes_referencia)))].filter(m => m >= 1 && m <= 12).sort((a,b)=>a-b).map(mes=>({ano:plano.ano,mes}));
+    const operacao = plano.tipo === 'media' ? 'media' : plano.tipo === 'evolucao' ? 'evolucao' : 'ranking_temporal';
+    const r = analisarFechamentos(preparados,ps,{escopo:contexto.escopo||null,empresas:contexto.empresas||[],regioes:contexto.regioes||[],ordem:plano.tipo==='menor'?'menor':'maior'},operacao,1);
+    return {...r,contexto:r.ok?{...contexto,...r.contexto}:contexto};
+  }
   const { operacao, periodos, filtros } = plano
   let resultado
   if (operacao === 'resumoFechamento') resultado = resumoFechamento(preparados, periodos[0], filtros)
