@@ -77,6 +77,8 @@ export default {async fetch(request){
  const ultimoPeriodo=Array.isArray(catalogo?.periodos)?catalogo.periodos.at(-1):null;
  const entradaIA=JSON.stringify({pergunta,empresas,regioes,contexto:contextoSeguro,ultimoPeriodo});
  let ultimoErro='Nenhum provedor de IA configurado.';
+ const diagnostico = { groq: process.env.GROQ_API_KEY ? 'nao_tentado' : 'nao_configurado', gemini: process.env.GEMINI_API_KEY ? 'nao_tentado' : 'nao_configurado' };
+ const classificar = err => err?.name === 'AbortError' ? 'timeout' : /^HTTP (\d+)/.test(err?.message||'') ? `http_${err.message.match(/^HTTP (\d+)/)[1]}` : 'falha_requisicao';
  const finalizar=(raw,provedor)=>{
   const p=validarPlano(raw,empresas,regioes);
   if(!p)return null;
@@ -88,17 +90,17 @@ export default {async fetch(request){
  if(process.env.GROQ_API_KEY){try{
   const r=await postJson('https://api.groq.com/openai/v1/chat/completions',{'Content-Type':'application/json',Authorization:`Bearer ${process.env.GROQ_API_KEY}`},{model:process.env.GROQ_MODEL||'openai/gpt-oss-20b',temperature:0,max_completion_tokens:1200,response_format:{type:'json_object'},messages:[{role:'system',content:PROMPT},{role:'user',content:entradaIA}]});
   const resultado=finalizar(JSON.parse(r.choices?.[0]?.message?.content||'{}'),'Groq');
-  if(resultado){if(resultado.plano.operacao!=='nao_suportado')return responder(resultado);respostaInconclusiva=resultado;}
-  else ultimoErro='Plano Groq inválido.';
- }catch{ultimoErro='Groq indisponível.';}}
+  if(resultado){diagnostico.groq=resultado.plano.operacao==='nao_suportado'?'inconclusivo':'sucesso';if(resultado.plano.operacao!=='nao_suportado')return responder(resultado);respostaInconclusiva=resultado;}
+  else {diagnostico.groq='plano_invalido';ultimoErro='Plano Groq inválido.';}
+ }catch(err){diagnostico.groq=classificar(err);ultimoErro='Groq indisponível.';}}
  if(process.env.GEMINI_API_KEY){try{
   const model=process.env.GEMINI_MODEL||'gemini-3.8-flash';
   const r=await postJson(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{'Content-Type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},{systemInstruction:{parts:[{text:PROMPT}]},contents:[{role:'user',parts:[{text:entradaIA}]}],generationConfig:{temperature:0,maxOutputTokens:1200,responseMimeType:'application/json'}});
   const txt=(r.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
   const resultado=finalizar(JSON.parse(txt),'Gemini');
-  if(resultado){if(resultado.plano.operacao!=='nao_suportado')return responder(resultado);respostaInconclusiva??=resultado;}
-  else ultimoErro='Plano Gemini inválido.';
- }catch{ultimoErro='Gemini indisponível.';}}
- if(respostaInconclusiva)return responder(respostaInconclusiva);
- return responder({ok:false,erro:ultimoErro},503);
+  if(resultado){diagnostico.gemini=resultado.plano.operacao==='nao_suportado'?'inconclusivo':'sucesso';if(resultado.plano.operacao!=='nao_suportado')return responder(resultado);respostaInconclusiva??=resultado;}
+  else {diagnostico.gemini='plano_invalido';ultimoErro='Plano Gemini inválido.';}
+ }catch(err){diagnostico.gemini=classificar(err);ultimoErro='Gemini indisponível.';}}
+ if(respostaInconclusiva)return responder({...respostaInconclusiva,diagnostico});
+ return responder({ok:false,erro:ultimoErro,diagnostico},503);
 }};
