@@ -12,7 +12,7 @@ export function atualizarContexto(contexto = {}, resultado = {}, plano = null) {
     periodos,
     periodoReferencia: periodos.length === 1 ? periodos[0] : anterior,
     indicador: plano?.indicador || novo.indicador || contexto.indicador || 'valor_estoque',
-    operacao: plano?.operacao || novo.operacao || resultado.auditoria?.operacao || contexto.operacao || 'total',
+    operacao: plano?.operacao || novo.operacao || (resultado.auditoria?.operacao === 'compararFechamentos' ? 'comparar' : resultado.auditoria?.operacao) || contexto.operacao || 'total',
     empresas: novo.empresas ?? plano?.empresas ?? contexto.empresas ?? [],
     regioes: novo.regioes ?? plano?.regioes ?? contexto.regioes ?? [],
     escopo: novo.escopo ?? (plano?.escopo === 'todos' ? null : plano?.escopo) ?? contexto.escopo ?? null,

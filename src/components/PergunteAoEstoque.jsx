@@ -532,13 +532,19 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
       // A IA interpreta. Somente planos suportados são executados no motor determinístico.
       // Se a API falhar, preservamos o comportamento local já validado.
       // A IA interpreta todas as perguntas; se falhar, os motores locais continuam disponíveis.
-      const interpretacao = await interpretarComIA(query, data, inventarioData, contextoConsultaRef.current);
+      const ajusteDeEscopo = /\b(ativas|ativa|gerenciais|gerencial|sem gerenciais)\b/.test(normalizada)
+        && !/\b(compare|comparar|consumo|compras|inventario|ranking|maior|menor)\b/.test(normalizada)
+        && contextoConsultaRef.current.operacao === 'comparar'
+        && contextoConsultaRef.current.periodos?.length === 2;
+      // Continuidade simples usa o contexto local sem aguardar uma API instável.
+      const interpretacao = ajusteDeEscopo ? {ok:false} : await interpretarComIA(query, data, inventarioData, contextoConsultaRef.current);
       if (versao !== consultaVersaoRef.current) return;
       let resultadoIA = null;
       if (interpretacao.ok) {
         const plano = interpretacao.plano;
         if (plano.operacao === 'nao_suportado' || plano.indicador === 'nao_suportado') {
-          resultadoIA = { ok:false, texto:plano.esclarecimento || 'Não consegui interpretar esta pergunta com segurança.' };
+          // Plano inconclusivo: motor local tenta a consulta, sem inventar dados.
+          resultadoIA = null;
         } else {
           resultadoIA = executarPlanoIA(plano, data, contextoConsultaRef.current);
           // Plano não implementado: preservar motores locais já validados.

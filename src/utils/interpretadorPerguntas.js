@@ -86,7 +86,16 @@ export function interpretarPergunta(pergunta, contexto = {}, ultimoDisponivel = 
   if (!periodos.length) return { ok:false, motivo:'Nao foi possivel identificar um periodo valido.' };
   if (comparacao && periodos.length !== 2) return { ok:false, motivo:'Para comparar, informe dois meses especificos.' };
   if (ranking && periodos.length !== 1) return { ok:false, motivo:'Para o ranking, informe um unico mes.' };
-  if (!comparacao && !ranking && periodos.length > 1) return { ok:false, motivo:'Para varios meses, solicite explicitamente uma comparacao.' };
+  // Uma pergunta que altera apenas o escopo mantém a última comparação.
+ const somenteFiltro = /\b(ativas|ativa|gerenciais|gerencial|sem gerenciais|todas as unidades)\b/.test(texto)
+   && !/\b(compare|comparar|ranking|maior|menor|consumo|compras|inventario)\b/.test(texto)
+   && !explicitos.length && !anoExplicito && !/\b(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/.test(texto);
+ if (somenteFiltro && contexto.operacao === 'comparar' && contexto.periodos?.length === 2) {
+   const ps = [...contexto.periodos].sort((a,b)=>a.ano-b.ano||a.mes-b.mes);
+   return {ok:true,operacao:'compararFechamentos',periodos:ps,
+     filtros:{escopo,tipos},contexto:{...contexto,periodos:ps,escopo,tipos,operacao:'comparar'}};
+ }
+ if (!comparacao && !ranking && periodos.length > 1) return { ok:false, motivo:'Para varios meses, solicite explicitamente uma comparacao.' };
   const operacao = comparacao ? 'compararFechamentos' : ranking ? 'rankingUnidades' : 'resumoFechamento';
   return { ok:true, operacao, periodos:comparacao ? periodos.sort((a,b) => a.ano-b.ano || a.mes-b.mes) : periodos,
     filtros:{escopo, tipos}, contexto:{periodos, escopo, tipos} };
