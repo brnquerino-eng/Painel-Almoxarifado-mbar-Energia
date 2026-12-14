@@ -25,17 +25,49 @@ REGRAS:
 const OPCOES={base:['estoque','inventario'],indicador:['valor_estoque','consumo','compras','divergencia_financeira','nao_suportado'],operacao:['total','comparar','ranking','evolucao','nao_suportado'],escopo:['ativas','gerenciais','todos']};
 const responder=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
-function validarPlano(plano,empresas,regioes){
- if(!plano||typeof plano!=='object'||Array.isArray(plano))return null;
- for(const [k,v] of Object.entries(OPCOES))if(!v.includes(plano[k]))return null;
- for(const k of ['empresas','regioes','periodos'])if(!Array.isArray(plano[k]))return null;
- if(plano.empresas.length>20||plano.regioes.length>20||plano.periodos.length>24)return null;
- if(!plano.empresas.every(x=>typeof x==='string'&&empresas.includes(x)))return null;
- if(!plano.regioes.every(x=>typeof x==='string'&&regioes.includes(x)))return null;
- if(!plano.periodos.every(p=>p&&Number.isInteger(p.ano)&&p.ano>=2000&&p.ano<=2100&&Number.isInteger(p.mes)&&p.mes>=1&&p.mes<=12))return null;
- if(!Number.isInteger(plano.limite)||plano.limite<1||plano.limite>50)return null;
- if(typeof plano.esclarecimento!=='string'||plano.esclarecimento.length>400)return null;
- return Object.fromEntries(['base','indicador','operacao','empresas','regioes','periodos','escopo','limite','esclarecimento'].map(k=>[k,plano[k]]));
+// Normalização segura: apenas correspondências inequívocas com o catálogo.
+function resolverNome(valor, opcoes) {
+ if (typeof valor !== 'string') return { erro: 'tipo_invalido' };
+ const chave = norm(valor);
+ const exatas = opcoes.filter(x => norm(x) === chave);
+ if (exatas.length === 1) return { valor: exatas[0] };
+ if (exatas.length > 1) return { erro: 'entidade_ambigua' };
+ return { erro: 'entidade_nao_encontrada' };
+}
+function normalizarPlano(raw, empresas, regioes) {
+ if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { erro: 'objeto_invalido' };
+ const p = { ...raw };
+ for (const [campo, permitidos] of Object.entries(OPCOES)) {
+   if (typeof p[campo] !== 'string' || !permitidos.includes(p[campo])) return { erro: `campo_${campo}_invalido` };
+ }
+ for (const [campo, opcoes] of [['empresas', empresas], ['regioes', regioes]]) {
+   if (p[campo] == null) p[campo] = [];
+   if (!Array.isArray(p[campo]) || p[campo].length > 20) return { erro: `campo_${campo}_invalido` };
+   const nomes = [];
+   for (const nome of p[campo]) {
+     const resolvido = resolverNome(nome, opcoes);
+     if (resolvido.erro) return { erro: `${campo}_${resolvido.erro}` };
+     if (!nomes.includes(resolvido.valor)) nomes.push(resolvido.valor);
+   }
+   p[campo] = nomes;
+ }
+ if (p.periodos == null) p.periodos = [];
+ if (!Array.isArray(p.periodos) || p.periodos.length > 24) return { erro: 'periodos_invalidos' };
+ const periodos = [];
+ for (const item of p.periodos) {
+   if (!item || typeof item !== 'object') return { erro: 'periodo_invalido' };
+   const ano = typeof item.ano === 'string' && /^20\d{2}$/.test(item.ano) ? Number(item.ano) : item.ano;
+   const mes = typeof item.mes === 'string' && /^(0?[1-9]|1[0-2])$/.test(item.mes) ? Number(item.mes) : item.mes;
+   if (!Number.isInteger(ano) || ano < 2000 || ano > 2100 || !Number.isInteger(mes) || mes < 1 || mes > 12) return { erro: 'periodo_invalido' };
+   if (!periodos.some(x => x.ano === ano && x.mes === mes)) periodos.push({ ano, mes });
+ }
+ p.periodos = periodos;
+ if (p.limite == null && p.operacao !== 'ranking') p.limite = 10;
+ if (typeof p.limite === 'string' && /^\d{1,2}$/.test(p.limite)) p.limite = Number(p.limite);
+ if (!Number.isInteger(p.limite) || p.limite < 1 || p.limite > 50) return { erro: 'limite_invalido' };
+ if (p.esclarecimento == null) p.esclarecimento = '';
+ if (typeof p.esclarecimento !== 'string' || p.esclarecimento.length > 400) return { erro: 'esclarecimento_invalido' };
+ return { plano: Object.fromEntries(['base','indicador','operacao','empresas','regioes','periodos','escopo','limite','esclarecimento'].map(k => [k,p[k]])) };
 }
 function regraComparacaoImplicita(pergunta,plano,contexto){
  const t=norm(pergunta);
@@ -80,8 +112,9 @@ export default {async fetch(request){
  const diagnostico = { groq: process.env.GROQ_API_KEY ? 'nao_tentado' : 'nao_configurado', gemini: process.env.GEMINI_API_KEY ? 'nao_tentado' : 'nao_configurado' };
  const classificar = err => err?.name === 'AbortError' ? 'timeout' : /^HTTP (\d+)/.test(err?.message||'') ? `http_${err.message.match(/^HTTP (\d+)/)[1]}` : 'falha_requisicao';
  const finalizar=(raw,provedor)=>{
-  const p=validarPlano(raw,empresas,regioes);
-  if(!p)return null;
+  const validacao=normalizarPlano(raw,empresas,regioes);
+  if(!validacao.plano)return {erro:validacao.erro};
+  const p=validacao.plano;
   const corrigido=regraComparacaoImplicita(pergunta,p,contexto);
   // Um plano 'não suportado' pode ser semanticamente válido: tentar Gemini para segunda opinião.
   return {ok:true,provedor,plano:corrigido};
@@ -90,16 +123,16 @@ export default {async fetch(request){
  if(process.env.GROQ_API_KEY){try{
   const r=await postJson('https://api.groq.com/openai/v1/chat/completions',{'Content-Type':'application/json',Authorization:`Bearer ${process.env.GROQ_API_KEY}`},{model:process.env.GROQ_MODEL||'openai/gpt-oss-20b',temperature:0,max_completion_tokens:1200,response_format:{type:'json_object'},messages:[{role:'system',content:PROMPT},{role:'user',content:entradaIA}]});
   const resultado=finalizar(JSON.parse(r.choices?.[0]?.message?.content||'{}'),'Groq');
-  if(resultado){diagnostico.groq=resultado.plano.operacao==='nao_suportado'?'inconclusivo':'sucesso';if(resultado.plano.operacao!=='nao_suportado')return responder(resultado);respostaInconclusiva=resultado;}
-  else {diagnostico.groq='plano_invalido';ultimoErro='Plano Groq inválido.';}
+  if(resultado?.plano){diagnostico.groq=resultado.plano.operacao==='nao_suportado'?'inconclusivo':'sucesso';if(resultado.plano.operacao!=='nao_suportado')return responder(resultado);respostaInconclusiva=resultado;}
+  else {diagnostico.groq=resultado?.erro || 'plano_invalido';ultimoErro='Plano Groq inválido.';}
  }catch(err){diagnostico.groq=classificar(err);ultimoErro='Groq indisponível.';}}
  if(process.env.GEMINI_API_KEY){try{
   const model=process.env.GEMINI_MODEL||'gemini-3.8-flash';
   const r=await postJson(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{'Content-Type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},{systemInstruction:{parts:[{text:PROMPT}]},contents:[{role:'user',parts:[{text:entradaIA}]}],generationConfig:{temperature:0,maxOutputTokens:1200,responseMimeType:'application/json'}});
   const txt=(r.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
   const resultado=finalizar(JSON.parse(txt),'Gemini');
-  if(resultado){diagnostico.gemini=resultado.plano.operacao==='nao_suportado'?'inconclusivo':'sucesso';if(resultado.plano.operacao!=='nao_suportado')return responder(resultado);respostaInconclusiva??=resultado;}
-  else {diagnostico.gemini='plano_invalido';ultimoErro='Plano Gemini inválido.';}
+  if(resultado?.plano){diagnostico.gemini=resultado.plano.operacao==='nao_suportado'?'inconclusivo':'sucesso';if(resultado.plano.operacao!=='nao_suportado')return responder(resultado);respostaInconclusiva??=resultado;}
+  else {diagnostico.gemini=resultado?.erro || 'plano_invalido';ultimoErro='Plano Gemini inválido.';}
  }catch(err){diagnostico.gemini=classificar(err);ultimoErro='Gemini indisponível.';}}
  if(respostaInconclusiva)return responder({...respostaInconclusiva,diagnostico});
  return responder({ok:false,erro:ultimoErro,diagnostico},503);
