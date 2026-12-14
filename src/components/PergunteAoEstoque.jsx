@@ -17,6 +17,7 @@ import { consultarInventarios } from '../utils/inventarioAnalytics';
 import { consultarEmpresasRegioes } from '../utils/consultasEmpresasRegioes';
 import { interpretarComIA } from '../utils/interpretadorIA';
 import { executarPlanoIA } from '../utils/executarPlanoIA';
+import { atualizarContexto } from '../utils/contextoConversacional';
 
 // Ícone Scanner 3D animado (adaptado ao tema Âmbar)
 function Scanner3DIcon({
@@ -530,8 +531,8 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
       // Prioriza classificacoes; depois fluxos; depois consultas de saldo.
       // A IA interpreta. Somente planos suportados são executados no motor determinístico.
       // Se a API falhar, preservamos o comportamento local já validado.
-      const usarIA = /\b(unidade|unidades|empresa|empresas|usina|usinas|regiao|regioes|cuiaba|candiota)\b/.test(normalizada);
-      const interpretacao = usarIA ? await interpretarComIA(query, data, inventarioData, contextoConsultaRef.current) : {ok:false};
+      // A IA interpreta todas as perguntas; se falhar, os motores locais continuam disponíveis.
+      const interpretacao = await interpretarComIA(query, data, inventarioData, contextoConsultaRef.current);
       if (versao !== consultaVersaoRef.current) return;
       let resultadoIA = null;
       if (interpretacao.ok) {
@@ -553,12 +554,16 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
           || executarConsultaEstoque(data,query,contextoConsultaRef.current));
       await new Promise(resolve => setTimeout(resolve, Math.max(0, 1400 - (performance.now() - inicio))));
       if (versao !== consultaVersaoRef.current) return;
-      if (resultado.ok) contextoConsultaRef.current = resultado.contexto;
+      if (resultado.ok) {
+        contextoConsultaRef.current = atualizarContexto(
+          contextoConsultaRef.current, resultado, resultadoIA?.ok ? interpretacao.plano : null
+        );
+      }
       setMessages(prev => [...prev, {
         id:novoId(),sender:'bot',text:resultado.texto,
         auditoria:resultado.ok?resultado.auditoria:null,
         timestamp:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),
-        badge:resultado.ok?(interpretacao.ok?'IA + Motor Analítico • Memória Local':'Motor Analítico • Memória Local'):'Consulta não concluída'
+        badge:resultado.ok?(resultadoIA?.ok?'IA + Motor Analítico • Memória Local':'Motor Analítico • Memória Local'):'Consulta não concluída'
       }]);
     } catch (err) {
       console.error('Falha no motor analítico:',err);
