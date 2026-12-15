@@ -1410,13 +1410,14 @@ export function useVisaoGeralData(data, state, dispatch) {
     if (!dfFiltrado.length) return empty
     const p = parsePeriodo(periodoEfetivo)
     if (!p) return empty
-
+  
     const map = new Map()
     const len = dfFiltrado.length
     for (let i = 0; i < len; i++) {
       const r = dfFiltrado[i]
-      if (r._isCritico || r._isObsoleto) continue
-
+      // Exclui Crítico, Obsoleto e Insumo do cálculo de Giro/Cobertura
+      if (r._isCritico || r._isObsoleto || r._isInsumo) continue
+  
       const key = `${r.tmp_ano_num}-${r.tmp_mes_num}`
       let item = map.get(key)
       if (!item) {
@@ -1426,9 +1427,10 @@ export function useVisaoGeralData(data, state, dispatch) {
       item.estoque_op += parseNumber(r.valor_saldo_atual)
       item.consumo_op += Math.abs(parseNumber(r.valor_saida_cons_interno))
     }
-
+  
     const monthly = [...map.values()].sort((a, b) => a.ano - b.ano || a.mes - b.mes)
-
+  
+    // Série temporal (gráfico) continua acumulada progressiva
     let accEst = 0, accCon = 0
     const giroCoberturaTempo = monthly.map((row, i) => {
       accEst += row.estoque_op
@@ -1442,10 +1444,35 @@ export function useVisaoGeralData(data, state, dispatch) {
         cobertura: conMed > 0 ? estMed / conMed : 0
       }
     })
-
-    const monthKeySet = new Set((periodMonths || []).map(m => `${m.ano}-${m.mes}`))
-    const subAtual = monthly.filter(m => monthKeySet.has(`${m.ano}-${m.mes}`) && m.estoque_op > 0)
-
+  
+    // Determina o intervalo de meses para a média dos cards de acordo com a granularidade
+    // Mensal: YTD (janeiro até o mês selecionado)
+    // Trimestre / Semestre / Anual: do início do bucket até o mês selecionado
+    let startAno = p.ano
+    let startMes = 1
+    let endAno = p.ano
+    let endMes = p.mes
+  
+    if (granularidade === 'trimestre') {
+      const tri = Math.ceil(p.mes / 3)
+      startMes = (tri - 1) * 3 + 1
+    } else if (granularidade === 'semestre') {
+      startMes = p.mes <= 6 ? 1 : 7
+    } else if (granularidade === 'anual') {
+      startMes = 1
+    } else {
+      // mensal → YTD
+      startMes = 1
+    }
+  
+    const startIdx = startAno * 12 + startMes
+    const endIdx = endAno * 12 + endMes
+  
+    const subAtual = monthly.filter(m => {
+      const idx = m.ano * 12 + m.mes
+      return idx >= startIdx && idx <= endIdx && m.estoque_op > 0
+    })
+  
     let giroMensal = 0, giroAnual = 0, coberturaMeses = 0, coberturaAnos = 0
     if (subAtual.length) {
       const estMed = subAtual.reduce((s, m) => s + m.estoque_op, 0) / subAtual.length
@@ -1459,35 +1486,32 @@ export function useVisaoGeralData(data, state, dispatch) {
         coberturaAnos = coberturaMeses / 12
       }
     }
-
+  
+    // Período anterior (mesmo tamanho de intervalo)
     let giroMensalPrev = 0, coberturaMesesPrev = 0
-    if (periodMonths && periodMonths.length) {
-      const first = periodMonths[0]
-      const n = periodMonths.length
-      const firstIdx = first.ano * 12 + first.mes
-      const prevEndIdx = firstIdx - 1
-      const prevStartIdx = prevEndIdx - n + 1
-
-      const subPrev = monthly.filter(m => {
-        const idx = m.ano * 12 + m.mes
-        return idx >= prevStartIdx && idx <= prevEndIdx && m.estoque_op > 0
-      })
-
-      if (subPrev.length) {
-        const estMedP = subPrev.reduce((s, m) => s + m.estoque_op, 0) / subPrev.length
-        const conMedP = subPrev.reduce((s, m) => s + m.consumo_op, 0) / subPrev.length
-        if (estMedP > 0) giroMensalPrev = conMedP / estMedP
-        if (conMedP > 0) coberturaMesesPrev = estMedP / conMedP
-      }
+    const n = endIdx - startIdx + 1
+    const prevEndIdx = startIdx - 1
+    const prevStartIdx = prevEndIdx - n + 1
+  
+    const subPrev = monthly.filter(m => {
+      const idx = m.ano * 12 + m.mes
+      return idx >= prevStartIdx && idx <= prevEndIdx && m.estoque_op > 0
+    })
+  
+    if (subPrev.length) {
+      const estMedP = subPrev.reduce((s, m) => s + m.estoque_op, 0) / subPrev.length
+      const conMedP = subPrev.reduce((s, m) => s + m.consumo_op, 0) / subPrev.length
+      if (estMedP > 0) giroMensalPrev = conMedP / estMedP
+      if (conMedP > 0) coberturaMesesPrev = estMedP / conMedP
     }
-
+  
     return {
       giroMensal, giroAnual, coberturaMeses, coberturaAnos,
       giroMensalPrev, coberturaMesesPrev,
       monthlyRaw: monthly,
       giroCoberturaTempo
     }
-  }, [dfFiltrado, periodoEfetivo, periodMonths])
+  }, [dfFiltrado, periodoEfetivo, periodMonths, granularidade])
 
   // -------------------------------------------------------------------------
   // 9. ITENS PARADOS
