@@ -1224,7 +1224,7 @@ export default function ControleAcessos({ estoqueData = [], inventarioData = [],
                       {perfil.email}
                     </div>
                     <div className="text-[10px] text-gray-500 mt-1 font-mono">
-                      Último acesso: {formatarDataUltimoAcesso(perfil.last_sign_in_at)}
+                      Último acesso: {formatarDataUltimoAcesso(perfil.ultimo_acesso || perfil.last_sign_in_at)}
                     </div>
                     <div className="text-[10px] text-gray-400 mt-1 font-mono">
                       {formatarResumoAbrangencia(perfil)}
