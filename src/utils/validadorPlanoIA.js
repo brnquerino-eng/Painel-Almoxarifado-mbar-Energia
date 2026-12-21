@@ -1,5 +1,5 @@
 // Validação de intenção antes de executar planos de IA.
-// Não altera valores e nunca adiciona filtros por conta própria.
+// Não altera valores e não acrescenta filtros por conta própria.
 import { criarCatalogoInteligente, normalizarBusca } from './catalogoInteligente';
 
 const norm = normalizarBusca;
@@ -14,8 +14,6 @@ const contem = (texto, termo) => {
 const gerencial = nome => /\sGERENCIAL$/.test(norm(nome));
 const raiz = nome => norm(nome).replace(/\s+GERENCIAL$/, '').trim();
 
-// Só aceita a equivalência quando o escopo pedido autoriza a transformação.
-// Não usa correspondência parcial: "Cuiabá" não autoriza "Cuiabá II".
 const empresaJustificada = (empresa, texto, escopo, catalogo) => {
   if (contem(texto, empresa)) return true;
   if (escopo !== 'gerenciais' && escopo !== 'ativas') return false;
@@ -49,6 +47,19 @@ export function validarIntencaoIA(plano, pergunta, estoqueData, contexto = {}) {
   const escopoEsperado = limpaEscopo ? 'todos' : pedeAtivas ? 'ativas' : pedeGerenciais ? 'gerenciais' : (continuacao ? escopoAnterior : 'todos');
   if (plano.escopo !== escopoEsperado)
     return {ok:false,motivo:`Filtro de escopo não justificado: ${plano.escopo}. Esperado: ${escopoEsperado}.`};
+
+  // Consulta coletiva de total por escopo, sem unidade individual citada.
+  // A IA pode enumerar unidades do catálogo, mas essa enumeração NÃO deve
+  // virar filtro fixo. O executor aplica o escopo sobre os dados do período.
+  const escopoColetivo = (pedeGerenciais || pedeAtivas) &&
+    plano.operacao === 'total' &&
+    !catalogo.empresas.some(e => contem(t, e)) &&
+    !regioes.length;
+  if (escopoColetivo && empresas.every(e =>
+    escopoEsperado === 'gerenciais' ? gerencial(e) : !gerencial(e)
+  )) {
+    return {ok:true, plano:{...plano, empresas:[]}};
+  }
 
   const extrasEmpresas = empresas.filter(e =>
     !empresaJustificada(e, t, escopoEsperado, catalogo.empresas) &&
