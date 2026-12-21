@@ -270,6 +270,53 @@ function Scanner3DIcon({
   );
 }
 
+// Diagnóstico temporário: somente agregados financeiros, sem expor linhas da base.
+function diagnosticarCentavosEstoque(dados, pergunta) {
+  const q = String(pergunta ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  if (!/\b(NOVEMBRO|11\/2026)\b/.test(q) || !/2026/.test(q) || !/\b(ESTOQUE|GERENCIAIS|GERENCIAL|CUIABA|CANDIOTA)\b/.test(q)) return;
+  const grupos = new Map();
+  let invalidos = 0;
+  for (const r of dados) {
+    if (Number(r.ano_referencia) !== 2026 || Number(r.mes_referencia) !== 11) continue;
+    const nome = String(r.unidade_almoxarifado ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
+    if (!nome.endsWith(' GERENCIAL')) continue;
+    const valor = Number(r.valor_saldo_atual);
+    if (!Number.isFinite(valor)) { invalidos++; continue; }
+    const item = grupos.get(nome) ?? { registros: 0, somaOriginal: 0, somaArredondadaPorRegistro: 0, fracoesDeCentavo: 0 };
+    item.registros++;
+    item.somaOriginal += valor;
+    item.somaArredondadaPorRegistro += Math.round((valor + Number.EPSILON) * 100) / 100;
+    if (Math.abs(valor * 100 - Math.round(valor * 100)) > 1e-7) item.fracoesDeCentavo++;
+    grupos.set(nome, item);
+  }
+  const centavos = valor => Math.round((valor + Number.EPSILON) * 100);
+  const resumo = [...grupos].map(([unidade, g]) => ({
+    unidade,
+    registros: g.registros,
+    registrosComFracaoCentavo: g.fracoesDeCentavo,
+    somaOriginal6Casas: Number(g.somaOriginal.toFixed(6)),
+    somaExibidaCentavos: centavos(g.somaOriginal),
+    somaArredondadaPorRegistroCentavos: centavos(g.somaArredondadaPorRegistro)
+  }));
+  const totalOriginal = [...grupos.values()].reduce((s, g) => s + g.somaOriginal, 0);
+  const somaTotaisExibidos = resumo.reduce((s, g) => s + g.somaExibidaCentavos, 0);
+  const cuiaba = grupos.get('CUIABA GERENCIAL');
+  const candiota = grupos.get('CANDIOTA GERENCIAL');
+  console.log('[ESTOQUE] Auditoria financeira 11/2026:', {
+    unidadesGerenciais: resumo,
+    registrosInvalidos: invalidos,
+    totalOriginal6Casas: Number(totalOriginal.toFixed(6)),
+    totalArredondadoCentavos: centavos(totalOriginal),
+    somaTotaisExibidosCentavos: somaTotaisExibidos,
+    diferencaConsolidadoMenosLinhasCentavos: centavos(totalOriginal) - somaTotaisExibidos,
+    comparacaoCuiabaCandiota: cuiaba && candiota ? {
+      diferencaOriginal6Casas: Number((cuiaba.somaOriginal - candiota.somaOriginal).toFixed(6)),
+      diferencaArredondadaCentavos: centavos(cuiaba.somaOriginal - candiota.somaOriginal),
+      diferencaEntreValoresExibidosCentavos: centavos(cuiaba.somaOriginal) - centavos(candiota.somaOriginal)
+    } : 'Unidade ausente no fechamento'
+  });
+}
+
 const SUGGESTIONS = [
   'Qual o valor do estoque de outubro de 2026?',
   'Qual o consumo de outubro de 2026?',
@@ -563,6 +610,7 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
         : consultarClassificacoes(data,query,contextoConsultaRef.current)
           || consultarFluxos(data,query,contextoConsultaRef.current)
           || executarConsultaEstoque(data,query,contextoConsultaRef.current));
+      diagnosticarCentavosEstoque(data, query);
       console.log('[ESTOQUE] Diagnóstico final:', {
         interpretacaoOK: interpretacao.ok,
         validacaoOK: validacaoIA.ok,
