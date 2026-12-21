@@ -543,6 +543,7 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
       if (versao !== consultaVersaoRef.current) return;
       let resultadoIA = null;
       const validacaoIA = interpretacao.ok ? validarIntencaoIA(interpretacao.plano, query, data, contextoConsultaRef.current) : {ok:false};
+      console.log("[ESTOQUE] Validação IA:", validacaoIA);
       if (validacaoIA.ok) {
         const plano = validacaoIA.plano;
         if (plano.operacao === 'nao_suportado' || plano.indicador === 'nao_suportado') {
@@ -550,6 +551,7 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
           resultadoIA = null;
         } else {
           resultadoIA = executarPlanoIA(plano, data, contextoConsultaRef.current);
+          console.log("[ESTOQUE] Resultado executor:", resultadoIA);
           // Plano não implementado: preservar motores locais já validados.
           if (!resultadoIA) resultadoIA = null;
         }
@@ -561,6 +563,16 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
         : consultarClassificacoes(data,query,contextoConsultaRef.current)
           || consultarFluxos(data,query,contextoConsultaRef.current)
           || executarConsultaEstoque(data,query,contextoConsultaRef.current));
+      console.log('[ESTOQUE] Diagnóstico final:', {
+        interpretacaoOK: interpretacao.ok,
+        validacaoOK: validacaoIA.ok,
+        motivoValidacao: validacaoIA.motivo,
+        resultadoIA,
+        resultadoContinuidade,
+        resultadoInventario,
+        resultadoEmpresas,
+        resultadoFinal: resultado
+      });
       await new Promise(resolve => setTimeout(resolve, Math.max(0, 1400 - (performance.now() - inicio))));
       if (versao !== consultaVersaoRef.current) return;
       if (resultado.ok) {
