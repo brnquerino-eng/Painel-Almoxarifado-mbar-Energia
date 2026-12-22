@@ -10,6 +10,7 @@ import { resolverUnidadesExatas } from '../lib/unidadesOficiais'
 
 const COLS_INVENTARIO = [
   'id',
+  'data_fim',
   'empresa_nome',
   'regiao_empresa',
   'mes_referencia',
