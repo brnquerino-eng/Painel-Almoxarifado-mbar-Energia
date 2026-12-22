@@ -603,9 +603,22 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
           if (!resultadoIA) resultadoIA = null;
         }
       }
-      const resultadoInventario = (resultadoContinuidade || resultadoIA) ? null : consultarInventarios(inventarioData, query, contextoConsultaRef.current);
-      const resultadoEmpresas = (resultadoContinuidade || resultadoInventario) ? null : consultarEmpresasRegioes(data, query, contextoConsultaRef.current);
-      const resultado = resultadoContinuidade || resultadoIA || resultadoInventario || resultadoEmpresas || (foraEscopo
+      // Fallback controlado: indisponibilidade da IA não deve impedir um motor
+      // local especializado de responder. Planos executados (inclusive erros de
+      // dados/filtros) mantêm prioridade e não são silenciosamente substituídos.
+      const semPlanoExecutado = !resultadoContinuidade && !resultadoIA;
+      const perguntaFluxo = /\b(consum\w*|compr\w*|entrada\w*|saida\w*)\b/.test(normalizada);
+      const perguntaInventario = /\b(inventari\w*|divergenc\w*|acuracidade)\b/.test(normalizada);
+      const resultadoFluxos = semPlanoExecutado && perguntaFluxo && !foraEscopo && !perguntaInventario
+        ? consultarFluxos(data, query, contextoConsultaRef.current)
+        : null;
+      const resultadoInventario = semPlanoExecutado && !resultadoFluxos
+        ? consultarInventarios(inventarioData, query, contextoConsultaRef.current)
+        : null;
+      const resultadoEmpresas = semPlanoExecutado && !resultadoFluxos && !resultadoInventario
+        ? consultarEmpresasRegioes(data, query, contextoConsultaRef.current)
+        : null;
+      const resultado = resultadoContinuidade || resultadoIA || resultadoFluxos || resultadoInventario || resultadoEmpresas || (foraEscopo
         ? {ok:false,texto:'Essa análise ainda não está habilitada no motor local. Não vou apresentar números sem uma regra validada.'}
         : consultarClassificacoes(data,query,contextoConsultaRef.current)
           || consultarFluxos(data,query,contextoConsultaRef.current)
@@ -618,6 +631,7 @@ export default function PergunteAoEstoque({ data = [], inventarioData = [], load
         resultadoIA,
         resultadoContinuidade,
         resultadoInventario,
+        resultadoFluxos,
         resultadoEmpresas,
         resultadoFinal: resultado
       });
