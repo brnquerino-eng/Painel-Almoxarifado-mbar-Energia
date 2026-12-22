@@ -8,6 +8,25 @@ import {
 } from '../lib/cacheUtils'
 import { resolverUnidadesExatas } from '../lib/unidadesOficiais'
 
+const COLS_INVENTARIO = [
+  'id',
+  'empresa_nome',
+  'regiao_empresa',
+  'mes_referencia',
+  'ano_referencia',
+  'tipo_inventario',
+  'id_inventario',
+  'codigo_produto',
+  'nome_produto',
+  'valor_unitario',
+  'saldo_anterior_val',
+  'inventario_val',
+  'diferenca_val',
+  'saldo_anterior_consolidado',
+  'inventario_consolidado',
+  'diferenca_consolidada',
+].join(',')
+
 function cleanStr(val) {
   if (val == null) return ''
   let s = String(val).trim()
@@ -30,13 +49,14 @@ function normalizeRow(row) {
     empresa_nome: cleanStr(row.empresa_nome),
     tipo_inventario: cleanStr(row.tipo_inventario),
     id_inventario: cleanStr(row.id_inventario),
-    codigo_produto: cleanStr(row.codigo_produto ?? row.codigo_material ?? row.sku ?? ''),
+    codigo_produto: cleanStr(row.codigo_produto ?? ''),
+    nome_produto: cleanStr(row.nome_produto),
     saldo_anterior_val: toNum(row.saldo_anterior_val),
     inventario_val: toNum(row.inventario_val),
     diferenca_val: toNum(row.diferenca_val),
-    saldo_anterior_qtd: toNum(row.saldo_anterior_qtd),
-    quantidade_fisica: toNum(row.quantidade_fisica ?? row.quantidade_contada),
-    diferenca_qtd: toNum(row.diferenca_qtd),
+    saldo_anterior_consolidado: toNum(row.saldo_anterior_consolidado),
+    inventario_consolidado: toNum(row.inventario_consolidado),
+    diferenca_consolidada: toNum(row.diferenca_consolidada),
     valor_unitario: toNum(row.valor_unitario),
   }
 }
@@ -93,7 +113,7 @@ export function useInventarioData({ userId, isAdmin = false, perfilAcesso = null
       try {
         let countQuery = supabase
           .from(TABLE_INVENTARIO)
-          .select('*', { count: 'exact', head: true })
+          .select('id', { count: 'exact', head: true })
 
         if (!isGlobalRole && unidadesExatas.length > 0) {
           countQuery = countQuery.in('empresa_nome', unidadesExatas)
@@ -126,7 +146,7 @@ export function useInventarioData({ userId, isAdmin = false, perfilAcesso = null
             try {
               let fetchQuery = supabase
                 .from(TABLE_INVENTARIO)
-                .select('*')
+                .select(COLS_INVENTARIO)
                 .order('id', { ascending: true })
                 .range(from, to)
 
