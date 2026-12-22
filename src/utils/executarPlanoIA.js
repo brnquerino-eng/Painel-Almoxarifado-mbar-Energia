@@ -1,6 +1,7 @@
 import { analisarFechamentos } from './analiseTemporalEstoque';
 import { criarCatalogoInteligente } from './catalogoInteligente';
 import { resolverEscopoUnidades } from './resolvedorEscopoUnidades';
+import { executarPlanoFluxosIA } from './fluxosPlanoIA';
 
 const num = v => { const n=Number(v); return Number.isFinite(n)?n:0; };
 const moeda = v => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v);
@@ -11,7 +12,11 @@ const tabela = (col,rows) => `| ${col.join(' | ')} |\n| ${col.map(()=>':---').jo
 const periodoTexto = p => `${String(p.mes).padStart(2,'0')}/${p.ano}`;
 
 export function executarPlanoIA(plano, estoqueData, contexto={}) {
- if (!plano || plano.base!=='estoque' || plano.indicador!=='valor_estoque') return null;
+ if (!plano || plano.base!=='estoque') return null;
+ // Novo caminho: consumo e compras. O motor de valor do estoque abaixo permanece intacto.
+ if (plano.indicador==='consumo' || plano.indicador==='compras')
+  return executarPlanoFluxosIA(plano, estoqueData, contexto);
+ if (plano.indicador!=='valor_estoque') return null;
  const catalogoTemporal = criarCatalogoInteligente(estoqueData);
  if (!Array.isArray(plano.empresas)||!Array.isArray(plano.regioes)||
  !plano.empresas.every(x=>catalogoTemporal.empresas.includes(x))||
@@ -24,11 +29,9 @@ export function executarPlanoIA(plano, estoqueData, contexto={}) {
  const operacaoTemporal = plano.operacao === 'ranking_temporal' || plano.operacao === 'media' || plano.operacao === 'evolucao' || (plano.operacao === 'comparar' && periodosResolvidos.length === 2);
  if (operacaoTemporal) {
   if (!periodosResolvidos.length) return {ok:false,texto:'Nenhum fechamento disponível para a análise.'};
-  // Resolve a unidade por fechamento, evitando misturar disponibilidade de meses diferentes.
   const resolucoes = periodosResolvidos.map(p => ({periodo:p,resultado:resolverEscopoUnidades(plano.empresas,plano.escopo,estoqueData,p)}));
   const falha = resolucoes.find(x=>!x.resultado.ok);
   if(falha) return {ok:false,texto:`${periodoTexto(falha.periodo)}: ${falha.resultado.erro}`};
-  // Filtragem por periodo antes de encaminhar ao motor temporal.
   const dadosSelecionados = estoqueData.filter(r => {
    const resolvida = resolucoes.find(x=>x.periodo.ano===Number(r.ano_referencia)&&x.periodo.mes===Number(r.mes_referencia));
    if(!resolvida) return false;
@@ -39,8 +42,6 @@ export function executarPlanoIA(plano, estoqueData, contexto={}) {
    if(plano.regioes.length&&!plano.regioes.some(x=>norm(x)===norm(r['Região']??r.regiao)))return false;
    return true;
   });
-  // A análise temporal confere os fechamentos disponíveis; use a base integral
-  // se não há filtros e a seleção já está completa.
   const resultado = analisarFechamentos(dadosSelecionados, periodosResolvidos, {
    escopo:null, empresas:[], regioes:[], ordem:plano.ordem || 'maior',
   }, plano.operacao, plano.limite || 12);
